@@ -91,17 +91,22 @@ arank, arid = create_form('[BT] F auto ranking', 'bt-f-auto-ranking', [
     {'key':'P2','type':'page','label':'Paso 2','position':3},
     {'key':'T2','type':'text','label':'Segundo','position':4},
 ], settings=acfg)
+noembed_cfg = base_settings()
+noembed_cfg['embed']['enabled'] = False
+noembed, _ = create_form('[BT] F sin embed', 'bt-f-sin-embed', [
+    {'key':'T','type':'text','label':'Campo','position':1},
+], settings=noembed_cfg)
 
 try:
     anon = vf.Http()
     vf.mysql("delete from rate_limits where scope like 'submit:%'")
     urls = []
 
-    # F1 valid submission -> thanks; token only appears when quiz is enabled
+    # F1 valid submission -> thanks; token is always present
     s, h, _ = anon.get('/f/bt-p-blico-simple'); tok = token_from(h)
     code, loc, body = post_capture(anon, '/f/bt-p-blico-simple', {'_token': tok, 'field_277208':'F1 uno','field_277209':'f1@test.local','field_277210[]':'Sí'})
     s2, h2, _ = anon.get(loc.replace(vf.BASE, '')) if loc else (0, '', '')
-    R.check('F1', code == 302 and '/thanks?t=' in loc, f'la doc exige token; hoy {code} -> {loc} (solo se añade ?t= con quiz activo)')
+    R.check('F1', code == 302 and '/thanks?t=' in loc, f'token obligatorio; hoy {code} -> {loc}')
 
     # F2/F3 token on quiz thanks opens exactly that response
     s, h, _ = anon.get('/f/bt-quiz'); tok = token_from(h)
@@ -246,7 +251,7 @@ try:
         frames = v.page.frames
         embedded = len(frames) > 1 and 'name="_token"' in frames[-1].content()
     R.check('F18', embedded, f'iframe mismo dominio: {len(frames)} frames')
-    s, h, _ = anon.get('/f/bt-p-blico-simple/embed')
+    s, h, _ = anon.get('/f/bt-f-sin-embed/embed')
     R.check('F19', s == 403, f'embed desactivado -> {s}')
     s, h, _ = anon.get('/f/bt-p-blico-simple?lang=en')
     R.check('F20', s == 200 and '<html lang="en">' in h and 'Submit' in h, f'?lang=en -> {s}')

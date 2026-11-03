@@ -175,9 +175,7 @@ class FormController
             // activa, «Publicar» dejaría de existir para un dueño no exento.
             'reviewRequired' => ReviewPolicy::requiredFor($form),
             'canReview'      => Auth::can('forms.review'),
-            'reviewTrail'    => $form['status'] === 'in_review' || $form['reviewed_at'] !== null
-                ? Form::reviewTrail($id)
-                : null,
+            'reviewTrail'    => Form::reviewTrail($id),
             // Las etiquetas de los campos de tipo email alimentan el datalist de
             // la confirmación: `notify.confirmation.to_field` se resuelve por
             // etiqueta EXACTA y `Notifier` se come el fallo en silencio (una
@@ -374,18 +372,23 @@ class FormController
         $needsReviewEdit = ReviewPolicy::requiredFor($form)
             && in_array($form['status'], ['published', 'approved'], true);
 
-        Form::update(
-            $id,
-            $title,
-            $description,
-            $needsReviewEdit ? 'draft' : $form['status']
-        );
-        if ($needsReviewEdit) {
-            // La traza de aprobación y la fecha de petición no deben sobrevivir
-            // a un contenido que nadie miró ni a un formulario que ya no está
-            // en la cola: es lo mismo que hacía `submitForReview()` antes.
-            Form::returnToDraft($id);
-        }
+        Database::getInstance(Config::db())->transaccionar(static function () use ($id, $title, $description, $form, $needsReviewEdit): void {
+            Form::update(
+                $id,
+                $title,
+                $description,
+                $needsReviewEdit ? 'draft' : $form['status']
+            );
+            if ($needsReviewEdit) {
+                // La traza de aprobación y la fecha de petición no deben
+                // sobrevivir a un contenido que nadie miró ni a un formulario
+                // que ya no está en la cola: es lo mismo que hacía
+                // `submitForReview()` antes. La edición invalida la aprobación
+                // anterior, y eso queda en el historial dentro de la misma
+                // transacción.
+                Form::returnToDraft($id, Auth::id());
+            }
+        });
         $message = $needsReviewEdit
             ? 'Formulario actualizado. Como exige revisión, quedó en borrador.'
             : 'Formulario actualizado.';
@@ -548,25 +551,23 @@ class FormController
          * Y `reidentificar()` devuelve cuántas filas cambiaron, así que cuando no
          * hay nada que reescribir (la lista vacía, o el identificador nuevo que ya
          * era el de todas las filas) esto es exactamente el guardado de antes. */
-        if ($cambiaIdentificador && $plan['a_cambiar'] > 0) {
-            Database::getInstance(Config::db())->transaccionar(static function () use ($id, $fusionado, $identificadorDespues): void {
-                Form::saveSettings($id, $fusionado);
-                FormParticipant::reidentificar($id, $identificadorDespues);
-            });
-        } else {
-            Form::saveSettings($id, $fusionado);
-        }
-
-        // F3 — mismo criterio: con revisión activa, cualquier edición deja el
-        // formulario en `draft` para que el dueño decida explícitamente cuándo
-        // enviarlo a revisión.
+        // F3/T8 — mismo criterio: con revisión activa, cualquier edición deja
+        // el formulario en `draft` para que el dueño decida explícitamente
+        // cuándo enviarlo a revisión. Se calcula ANTES de guardar porque la
+        // degradación y su evento van dentro de la misma transacción.
         $needsReviewEdit = ReviewPolicy::requiredFor($form)
             && in_array($form['status'], ['published', 'approved'], true)
             && self::publishedChangesMatter($actuales, $fusionado);
 
-        if ($needsReviewEdit) {
-            Form::returnToDraft($id);
-        }
+        Database::getInstance(Config::db())->transaccionar(static function () use ($id, $fusionado, $identificadorDespues, $cambiaIdentificador, $plan, $needsReviewEdit): void {
+            Form::saveSettings($id, $fusionado);
+            if ($cambiaIdentificador && $plan['a_cambiar'] > 0) {
+                FormParticipant::reidentificar($id, $identificadorDespues);
+            }
+            if ($needsReviewEdit) {
+                Form::returnToDraft($id, Auth::id());
+            }
+        });
 
         $message = $needsReviewEdit
             ? 'Ajustes guardados. Como exige revisión, el formulario quedó en borrador.'

@@ -431,7 +431,7 @@ class BuilderController
                 // transacción: si el resto del guardado falla, no queda una
                 // fila a medio camino.
                 if ($demotedToDraft) {
-                    Form::returnToDraft((int) $form['id']);
+                    Form::returnToDraft((int) $form['id'], Auth::id());
                 }
             }
 

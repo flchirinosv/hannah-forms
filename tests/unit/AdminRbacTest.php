@@ -619,7 +619,7 @@ class AdminRbacTest
         User::setPermissions(self::$targetId, ['logs.view']);
         $this->authAsAdmin();
 
-        $html = $this->renderUsers();
+        $html = $this->renderUsers(['q' => self::$prefix . '-target']);
 
         assertTrue(
             str_contains($html, 'action="/admin/users/permissions"'),

@@ -378,7 +378,7 @@ try:
                     icon: !!h.querySelector('.vf-section-icon'),
                     order: [...h.children].map(e => e.className)}; }""")
         v.goto(f"/forms/{fid_sec}/builder", wait=700)
-        s23b = v.page.locator(".app-canvas-section .vf-section-inner, .app-canvas-section .app-section-inner").count()
+        s23b = v.page.locator(".app-canvas-section .vf-section-inner, .app-canvas-section .app-section-inner, .app-canvas-section .app-section-preview").count()
         R.check("S23", s23["title"] == "Sección S" and s23["icon"] and s23["order"][-1].find("icon") >= 0
                 and "space-between" in inner_css and s23b >= 1, f"{s23} css={inner_css[:80]!r} builder={s23b}")
 

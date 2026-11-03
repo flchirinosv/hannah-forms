@@ -70,7 +70,8 @@ $qsFiltros = $qsFiltros === [] ? '' : '?' . http_build_query($qsFiltros);
                         Crea una cuenta con su rol desde aquí. Funciona con el registro público abierto o
                         cerrado: eso solo controla el alta desde <code>/register</code>.
                     </p>
-                    <form method="post" action="/admin/users/create">
+                    <form method="post" action="/admin/users/create" data-vf-async
+                          data-vf-error="newUserError">
                         <?= Csrf::field() ?>
                         <?php // Una sola columna: el alta tiene cinco campos y la
                               // pila vertical deja cada uno a todo el ancho del
@@ -111,6 +112,9 @@ $qsFiltros = $qsFiltros === [] ? '' : '?' . http_build_query($qsFiltros);
                                     Comunícale la contraseña por un canal que no sea el correo: al darle la cuenta
                                     tú, su email no está verificado.
                                 </p>
+                            </div>
+                            <div class="col-12">
+                                <div id="newUserError" class="alert alert-danger py-2 px-3 small mb-0 d-none" role="alert"></div>
                             </div>
                             <div class="col-12 d-flex justify-content-end">
                                 <button type="submit" class="btn btn-primary app-btn-primary">

@@ -95,6 +95,7 @@ try:
         navs = []
         v.page.on("framenavigated", lambda f: navs.append(f.url) if f == v.page.main_frame else None)
         v.page.locator("form[action$='/publish'] button").first.evaluate("e => e.click()")
+        confirm(v, "Publicar")
         v.page.wait_for_timeout(900)
         t1 = v.page.evaluate("""() => ({badge:document.querySelector('#vfSlotStatusBadge')?.innerText.trim(),
             share:document.querySelector('#vfSlotShare')?.innerText||'', qr:!!document.querySelector('#vfSlotShare canvas, #vfSlotShare img, #vfSlotShare svg'),
@@ -107,8 +108,11 @@ try:
 
         # T2 — cerrar pregunta y quita el compartir.
         navs.clear()
-        open_slot_form(v, "/close"); v.page.wait_for_timeout(900)
-        dlg = 0
+        open_slot_form(v, "/close")
+        v.page.wait_for_selector("#vfConfirm.show", timeout=3000)
+        dlg = 1
+        confirm(v, "Cerrar")
+        v.page.wait_for_timeout(900)
         t2 = v.page.evaluate("""() => ({badge:document.querySelector('#vfSlotStatusBadge')?.innerText.trim(),
             share:document.querySelector('#vfSlotShare')?.innerText||'', actions:document.querySelector('#vfSlotActions')?.innerText||''})""")
         R.check("T2", dlg == 1 and not navs and "Cerrado" in t2["badge"] and "Publicar" in t2["actions"]
@@ -116,8 +120,9 @@ try:
                 f"dialogo={dlg} navs={navs} {t2}")
 
         # T3 — publicar/cerrar otra vez deja un estado coherente.
-        open_slot_form(v, "/publish"); v.page.wait_for_timeout(700)
-        open_slot_form(v, "/close"); v.page.wait_for_timeout(900)
+        open_slot_form(v, "/publish"); confirm(v, "Reabrir")
+        open_slot_form(v, "/close"); confirm(v, "Cerrar")
+        v.page.wait_for_timeout(900)
         t3 = v.page.evaluate("""() => ({badge:document.querySelector('#vfSlotStatusBadge')?.innerText.trim(),
             share:document.querySelector('#vfSlotShare')?.innerText||'', actions:document.querySelector('#vfSlotActions')?.innerText||''})""")
         R.check("T3", "Cerrado" in t3["badge"] and ("Reabrir" in t3["actions"] or "Publicar" in t3["actions"])
@@ -176,7 +181,8 @@ try:
 
         # T23 — aviso role=status y foco fuera del body tras una acción.
         v.goto(f"/forms/{fid}", wait=700)
-        open_slot_form(v, "/publish"); v.page.wait_for_timeout(800)
+        open_slot_form(v, "/publish"); confirm(v, "Reabrir")
+        v.page.wait_for_timeout(800)
         t23 = v.page.evaluate("""() => {const a=document.querySelector('#toastWrap, [role=status]'); return {
             role:a?.getAttribute('role')||'', live:a?.getAttribute('aria-live')||'',
             focus:document.activeElement?.tagName||'', body:document.activeElement===document.body};}""")
@@ -232,7 +238,8 @@ try:
                 f"send={t7_send} status={status_of(fid7)} navs={navs} {t7}")
         # T7b — publicar en la misma ficha.
         navs.clear()
-        open_slot_form(v, "/publish"); v.page.wait_for_timeout(800)
+        open_slot_form(v, "/publish"); confirm(v, "Publicar")
+        v.page.wait_for_timeout(800)
         t7b = v.page.evaluate("""() => ({badge:document.querySelector('#vfSlotStatusBadge')?.innerText.trim(),
             share:document.querySelector('#vfSlotShare')?.innerText||'', qr:!!document.querySelector('#vfSlotShare canvas, #vfSlotShare img, #vfSlotShare svg')})""")
         cond = bool(status_of(fid7) == "published" and "Publicado" in t7b["badge"] and not navs
@@ -381,6 +388,7 @@ try:
                 route.continue_()
         v.page.route("**/forms/%d/publish" % fid17, rutear)
         v.page.locator("form[action$='/publish'] button").first.evaluate("e => e.click()")
+        confirm(v, "Publicar")
         v.page.wait_for_timeout(1200)
         t17 = {"status": status_of(fid17), "url": v.page.url, "ok": "Publicado" in v.text()}
         R.check("T17", t17["status"] == "published" and t17["ok"], str(t17))

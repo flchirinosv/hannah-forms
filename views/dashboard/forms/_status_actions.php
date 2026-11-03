@@ -52,8 +52,9 @@ $canDelete = $canDelete ?? false;
         <div class="col">
             <form method="post" action="/forms/<?= (int) $form['id'] ?>/review/return" id="formReturnReview" data-vf-async="slots"
                   data-confirm="¿Devolver este formulario al dueño como borrador? No se publicará."
-                  data-confirm-ok="Devolver" data-confirm-tone="primary">
+                  data-confirm-ok="Devolver" data-confirm-tone="primary" data-confirm-reason>
                 <?= \App\Core\Csrf::field() ?>
+                <input type="hidden" name="reason" value="">
                 <button type="submit" class="btn btn-outline-warning w-100 app-form-cta"><i class="fa-solid fa-rotate-left me-1"></i>Devolver</button>
             </form>
         </div>
@@ -82,7 +83,9 @@ $canDelete = $canDelete ?? false;
     <?php if ($mainSlot): ?>
     <div class="col">
         <?php if ($form['status'] === 'draft' && !$reviewRequired): ?>
-            <form method="post" action="/forms/<?= (int) $form['id'] ?>/publish" id="formPublishActions" data-vf-async="slots">
+            <form method="post" action="/forms/<?= (int) $form['id'] ?>/publish" id="formPublishActions" data-vf-async="slots"
+                  data-confirm="¿Publicar este formulario? Quedará visible para quien tenga el enlace."
+                  data-confirm-ok="Publicar" data-confirm-tone="primary">
                 <?= \App\Core\Csrf::field() ?>
                 <button type="submit" class="btn btn-success w-100 app-form-cta"><i class="fa-solid fa-globe me-1"></i>Publicar</button>
             </form>
@@ -93,13 +96,17 @@ $canDelete = $canDelete ?? false;
               // en el mismo fichero y el id repetido hace que el repintado
               // busque el hueco equivocado. ?>
         <?php if ($form['status'] === 'approved'): ?>
-            <form method="post" action="/forms/<?= (int) $form['id'] ?>/publish" id="formPublishApproved" data-vf-async="slots">
+            <form method="post" action="/forms/<?= (int) $form['id'] ?>/publish" id="formPublishApproved" data-vf-async="slots"
+                  data-confirm="¿Publicar este formulario? Quedará visible para quien tenga el enlace."
+                  data-confirm-ok="Publicar" data-confirm-tone="primary">
                 <?= \App\Core\Csrf::field() ?>
                 <button type="submit" class="btn btn-success w-100 app-form-cta"><i class="fa-solid fa-globe me-1"></i>Publicar</button>
             </form>
         <?php endif; ?>
         <?php if ($form['status'] === 'published'): ?>
-            <form method="post" action="/forms/<?= (int) $form['id'] ?>/close" id="formClose" data-vf-async="slots">
+            <form method="post" action="/forms/<?= (int) $form['id'] ?>/close" id="formClose" data-vf-async="slots"
+                  data-confirm="¿Cerrar este formulario? Ya no se podrán enviar nuevas respuestas."
+                  data-confirm-ok="Cerrar" data-confirm-tone="primary">
                 <?= \App\Core\Csrf::field() ?>
                 <button type="submit" class="btn btn-warning w-100 app-form-cta"><i class="fa-solid fa-lock me-1"></i>Cerrar</button>
             </form>
@@ -109,7 +116,9 @@ $canDelete = $canDelete ?? false;
                   // mutuamente excluyentes, pero el id repetido era HTML
                   // inválido y cualquier cosa que lo buscara por id («el botón
                   // publicar») se quedaba con el que no era. ?>
-            <form method="post" action="/forms/<?= (int) $form['id'] ?>/publish" id="formReopenActions" data-vf-async="slots">
+            <form method="post" action="/forms/<?= (int) $form['id'] ?>/publish" id="formReopenActions" data-vf-async="slots"
+                  data-confirm="¿Reabrir este formulario? Volverá a aceptar respuestas con el mismo enlace."
+                  data-confirm-ok="Reabrir" data-confirm-tone="primary">
                 <?= \App\Core\Csrf::field() ?>
                 <button type="submit" class="btn btn-success w-100 app-form-cta"><i class="fa-solid fa-globe me-1"></i>Reabrir</button>
             </form>

@@ -44,7 +44,7 @@ return [
     'val.max_len'           => 'Debe tener como máximo {n} caracteres.',
     'val.too_long'          => 'La respuesta es demasiado larga.',
     'val.invalid_selection' => 'Selección inválida.',
-    'val.matrix_all'        => 'Debe responder todas las filas de la matriz.',
+    'val.matrix_missing'    => 'Debe responder las filas pendientes de la matriz: {rows}.',
     'val.matrix_row'        => 'Selección inválida en la fila "{row}".',
     'val.ranking_all'       => 'Debe asignar un orden a todas las opciones.',
     'val.ranking_numbers'   => 'Los órdenes deben ser números.',

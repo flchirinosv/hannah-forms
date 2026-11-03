@@ -9,7 +9,7 @@ $helpButton = static fn(string $html, string $label = 'Qué hace este ajuste'): 
     <div class="d-flex flex-wrap align-items-center justify-content-between mb-4 gap-3 app-page-head">
         <div>
             <a href="/dashboard" class="text-decoration-none text-muted small"><i class="fa-solid fa-arrow-left me-1"></i>Volver al dashboard</a>
-            <h2 class="h4 fw-bold mb-0 mt-2"><i class="fa-solid fa-clipboard-list me-2 text-primary"></i><?= View::escape($form['title']) ?></h2>
+            <h2 class="h4 fw-bold mb-0 mt-2"><i class="fa-solid fa-clipboard-list me-2 text-primary"></i><span id="vfFormTitle"><?= View::escape($form['title']) ?></span></h2>
         </div>
         <?php // Una sola acción primaria («Editar campos»); Respuestas y Analítica
               // son las dos que se usan a diario, y todo lo demás baja a un menú.
@@ -52,7 +52,7 @@ $helpButton = static fn(string $html, string $label = 'Qué hace este ajuste'): 
                               // revisión, fila de acciones y tarjeta de compartir):
                               // un POST de estado devuelve su HTML y los repinta sin
                               // recarga. Ver `_status_badge.php`. ?>
-                        <div id="vfSlotStatusBadge">
+                        <div id="vfSlotStatusBadge" tabindex="-1">
                             <?= View::partial('dashboard/forms/_status_badge', ['form' => $form]) ?>
                         </div>
                     </div>
@@ -65,7 +65,7 @@ $helpButton = static fn(string $html, string $label = 'Qué hace este ajuste'): 
                         <?= View::partial('dashboard/forms/_review_trail', ['reviewTrail' => $reviewTrail ?? null]) ?>
                     </div>
 
-                    <form method="post" action="/forms/<?= (int) $form['id'] ?>/update" id="formUpdate" data-vf-async="slots">
+                    <form method="post" action="/forms/<?= (int) $form['id'] ?>/update" id="formUpdate" data-vf-async="slots" data-vf-title-target="#vfFormTitle">
                         <?= \App\Core\Csrf::field() ?>
                         <div class="mb-3">
                             <label for="title" class="form-label">Título</label>

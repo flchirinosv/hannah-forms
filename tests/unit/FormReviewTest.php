@@ -197,9 +197,65 @@ class FormReviewTest
         assertSame((int) self::$reviewerId, (int) $row['reviewed_by'], 'y QUIÉN lo aprobó');
 
         $trail = Form::reviewTrail((int) self::$formId);
-        assertNotNull($trail['solicitado']);
-        assertNotNull($trail['aprobado']);
-        assertSame('Review Reviewer', $trail['aprobador'], 'la traza nombra al revisor');
+        assertSame(['submitted', 'approved'], array_column($trail, 'action'), 'el historial guarda los dos pasos');
+        assertSame('Review Reviewer', $trail[1]['actor_name'], 'el historial nombra al revisor');
+        assertNotNull($trail[0]['created_at'], 'y la fecha de cada evento');
+    }
+
+    public function testElHistorialGuardaElMotivoDeLaDevolucion(): void
+    {
+        $this->activarRevision(false);
+        Form::submitForReview((int) self::$formId, (int) self::$ownerId);
+
+        $this->authAsReviewer();
+        $this->call('returnDraft', new ReviewController(), (int) self::$formId, [
+            'reason' => "  Falta explicar\nel uso de datos.  ",
+        ]);
+
+        $trail = Form::reviewTrail((int) self::$formId);
+        assertSame(['submitted', 'returned'], array_column($trail, 'action'), 'devolver deja su evento');
+        assertSame("Falta explicar\nel uso de datos.", $trail[1]['reason'], 'el motivo se recorta pero conserva sus saltos');
+        assertSame('Review Reviewer', $trail[1]['actor_name'], 'y quién devolvió');
+        assertSame('draft', $this->row()['status'], 'la devolución sigue dejando borrador');
+    }
+
+    public function testEditarUnAprobadoRegistraLaInvalidacion(): void
+    {
+        $this->activarRevision(false);
+        Form::submitForReview((int) self::$formId, (int) self::$ownerId);
+        $this->authAsReviewer();
+        Form::approve((int) self::$formId, (int) self::$reviewerId);
+
+        $this->authAs((int) self::$ownerId);
+        $this->saveBuilder('published');
+
+        $trail = Form::reviewTrail((int) self::$formId);
+        assertSame(['submitted', 'approved', 'invalidated'], array_column($trail, 'action'), 'la edición invalida la aprobación en el historial');
+        assertSame('Review Owner', $trail[2]['actor_name'], 'el evento nombra a quien editó');
+    }
+
+    public function testDevolverSinAprobacionNoInventaUnaInvalidacion(): void
+    {
+        Form::submitForReview((int) self::$formId, (int) self::$ownerId);
+        $this->authAsReviewer();
+        $this->call('returnDraft', new ReviewController(), (int) self::$formId);
+
+        $trail = Form::reviewTrail((int) self::$formId);
+        assertSame(['submitted', 'returned'], array_column($trail, 'action'), 'solo se registra lo que pasó');
+    }
+
+    public function testReenviarDespuesDeAprobarConservaElHistorialAnterior(): void
+    {
+        Form::submitForReview((int) self::$formId, (int) self::$ownerId);
+        Form::approve((int) self::$formId, (int) self::$reviewerId);
+        Form::submitForReview((int) self::$formId, (int) self::$ownerId);
+
+        $trail = Form::reviewTrail((int) self::$formId);
+        assertSame(
+            ['submitted', 'approved', 'submitted'],
+            array_column($trail, 'action'),
+            'reenviar añade un evento; no borra los anteriores'
+        );
     }
 
     /**
@@ -827,10 +883,10 @@ class FormReviewTest
      * Invoca una acción de controlador como un POST de navegador (con CSRF) y
      * devuelve el `halt` registrado más los flashes.
      */
-    private function call(string $action, object $controller, int $formId): array
+    private function call(string $action, object $controller, int $formId, array $extra = []): array
     {
         Session::set('_csrf_token', Csrf::token());
-        $_POST = ['_token' => Session::get('_csrf_token')];
+        $_POST = ['_token' => Session::get('_csrf_token')] + $extra;
         $_SERVER['REQUEST_METHOD'] = 'POST';
         $_SERVER['REMOTE_ADDR'] = '127.0.0.1';
         Request::setRequestBodyForTests(null);

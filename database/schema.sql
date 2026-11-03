@@ -78,6 +78,20 @@ CREATE TABLE IF NOT EXISTS forms (
     CONSTRAINT fk_forms_reviewed_by FOREIGN KEY (reviewed_by) REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
+-- Historial completo de revisión (migración 0022). `forms.review_*` se conserva
+-- como proyección rápida; la fuente del historial es esta tabla.
+CREATE TABLE IF NOT EXISTS form_reviews (
+    id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    form_id     INT UNSIGNED NOT NULL,
+    action      ENUM('submitted','approved','returned','invalidated') NOT NULL,
+    actor_id    INT UNSIGNED DEFAULT NULL,
+    reason      TEXT DEFAULT NULL,
+    created_at  DATETIME NOT NULL,
+    CONSTRAINT fk_form_reviews_form FOREIGN KEY (form_id) REFERENCES forms(id) ON DELETE CASCADE,
+    CONSTRAINT fk_form_reviews_actor FOREIGN KEY (actor_id) REFERENCES users(id) ON DELETE SET NULL,
+    KEY idx_form_reviews_form_created (form_id, created_at, id)
+) ENGINE=InnoDB;
+
 -- Fields
 CREATE TABLE IF NOT EXISTS fields (
     id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,

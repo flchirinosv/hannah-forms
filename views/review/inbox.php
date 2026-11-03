@@ -55,8 +55,9 @@ use App\Core\View;
                             </form>
                             <form method="post" action="/forms/<?= (int) $p['id'] ?>/review/return" class="m-0 flex-fill"
                                   data-confirm="¿Devolver este formulario al dueño como borrador? No se publicará."
-                                  data-confirm-ok="Devolver" data-confirm-tone="primary">
+                                  data-confirm-ok="Devolver" data-confirm-tone="primary" data-confirm-reason>
                                 <?= \App\Core\Csrf::field() ?>
+                                <input type="hidden" name="reason" value="">
                                 <button type="submit" class="btn btn-sm btn-outline-warning w-100"><i class="fa-solid fa-rotate-left me-1"></i>Devolver</button>
                             </form>
                         </div>

@@ -161,6 +161,10 @@ $appName = Brand::name();
             </div>
             <div class="modal-body py-2">
                 <p class="mb-0" id="vfConfirmText"></p>
+                <div class="d-none mt-3" id="vfConfirmReasonBox">
+                    <label for="vfConfirmReason" class="form-label">Motivo <span class="text-muted fw-normal">(opcional)</span></label>
+                    <textarea class="form-control" id="vfConfirmReason" rows="3" maxlength="1000" placeholder="Explica qué debe corregir el dueño antes de reenviarlo."></textarea>
+                </div>
             </div>
             <div class="modal-footer border-0 pt-0">
                 <button type="button" class="btn btn-outline-secondary" id="vfConfirmCancel" data-bs-dismiss="modal">Cancelar</button>

@@ -133,7 +133,7 @@ class ReviewController
             return;
         }
 
-        Form::submitForReview($id);
+        Form::submitForReview($id, Auth::id());
         // El borrador del builder se limpia al mandarlo a revisión: el revisor
         // solo ve la estructura VIVA (`fields`), y un borrador huérfano haría
         // que el dueño, al volver al constructor, siguiera viendo cambios que
@@ -199,7 +199,10 @@ class ReviewController
             return;
         }
 
-        Form::returnToDraft($id);
+        $reason = trim((string) Request::post('reason', ''));
+        $reason = mb_substr($reason, 0, \App\Models\FormReview::REASON_MAX);
+
+        Form::returnToDraftByReviewer($id, (int) (Auth::id() ?? 0), $reason);
         SecurityLog::record('form.review_reject', 'formulario #' . $id . ' (' . (string) $form['slug'] . ')');
 
         self::accept($id, 'Formulario devuelto al dueño como borrador.');

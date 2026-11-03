@@ -1997,7 +1997,7 @@ probando la rama equivocada).
   al día.
 - `docs/evaluacion-propuestas.md`: qué se decidió en F0–F5 y por qué; las seis
   cerradas.
-- `docs/technical-document.md`: arquitectura y modelo de datos (23 tablas, con
+- `docs/technical-document.md`: arquitectura y modelo de datos (24 tablas, con
   F2/F3/F4, RBAC y el listado de participantes con su `invited_at`).
 - `docs/plan-remediacion-2026-09-27.md` y `docs/roadmap-encuesta.md`: fases 0–6 y
   P1–P10 con su diagnóstico, **todas cerradas**.

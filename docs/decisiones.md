@@ -230,3 +230,25 @@ La suite funcional AJ encontró dos defectos reales en el instalador guiado:
 
 Lo cubre `tests/browser/block_aj.py`, que instala sobre una copia descartable
 del proyecto y una base temporal.
+
+## Historial de revisión, foco, matriz y confirmaciones (2026-11-02)
+
+Cierre de T8/T23/D10/U6:
+
+- **T8**: `form_reviews` (0022) guarda todos los eventos de revisión con actor y
+  motivo (máx. 1000), y `forms.review_*` queda como proyección rápida. Una
+  edición de un `published`/`approved` con revisión activa registra
+  `invalidated` solo si había aprobación previa; el motivo de una devolución
+  viaja por el diálogo global `#vfConfirm` y sigue siendo opcional sin JS.
+- **T23**: `vfApplySlots()` devuelve el foco a `#vfSlotStatusBadge` solo si el
+  repintado se llevó por delante el que estaba dentro de un hueco; no se roba
+  si el usuario ya lo había movido.
+- **D10**: la matriz es completa-o-nada también siendo opcional y parcial;
+  `val.matrix_missing` nombra las filas pendientes. Una matriz opcional vacía
+  sigue pasando.
+- **U6**: publicar, cerrar y reabrir piden confirmación en ficha, sidebar y
+  listado, con la etiqueta del botón («Publicar»/«Reabrir») en el propio
+  diálogo.
+
+Verificado con la suite completa (**1391 tests, 0 fallidos**) y el arnés JS
+(**116 casos**), además de los bloques de navegador T, D y U.

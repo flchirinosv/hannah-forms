@@ -454,17 +454,21 @@ class Form
      * de una versión que ya no existe: dejarla pondría "aprobado por X" sobre un
      * contenido que nadie miró.
      */
-    public static function submitForReview(int $id): void
+    public static function submitForReview(int $id, ?int $actorId = null): void
     {
-        self::db()->execute(
-            "UPDATE forms
-             SET status = 'in_review',
-                 review_requested_at = UTC_TIMESTAMP(),
-                 reviewed_at = NULL,
-                 reviewed_by = NULL
-             WHERE id = :id",
-            ['id' => $id]
-        );
+        $db = self::db();
+        $db->transaccionar(static function () use ($db, $id, $actorId): void {
+            $db->execute(
+                "UPDATE forms
+                 SET status = 'in_review',
+                     review_requested_at = UTC_TIMESTAMP(),
+                     reviewed_at = NULL,
+                     reviewed_by = NULL
+                 WHERE id = :id",
+                ['id' => $id]
+            );
+            FormReview::record($id, 'submitted', $actorId);
+        });
         self::bumpDashboardCache();
     }
 
@@ -480,14 +484,18 @@ class Form
      */
     public static function approve(int $id, int $reviewerId): void
     {
-        self::db()->execute(
-            "UPDATE forms
-             SET status = 'approved',
-                 reviewed_at = UTC_TIMESTAMP(),
-                 reviewed_by = :by
-             WHERE id = :id",
-            ['id' => $id, 'by' => $reviewerId]
-        );
+        $db = self::db();
+        $db->transaccionar(static function () use ($db, $id, $reviewerId): void {
+            $db->execute(
+                "UPDATE forms
+                 SET status = 'approved',
+                     reviewed_at = UTC_TIMESTAMP(),
+                     reviewed_by = :by
+                 WHERE id = :id",
+                ['id' => $id, 'by' => $reviewerId]
+            );
+            FormReview::record($id, 'approved', $reviewerId);
+        });
         self::bumpDashboardCache();
     }
 
@@ -497,25 +505,52 @@ class Form
      * Lo usan el «Devolver» del revisor (`ReviewController::returnDraft`) y el
      * guardado de las tres puertas de edición con revisión activa
      * (`BuilderController::saveStructure`, `FormController::update`,
-     * `updateSettings`): en las dos, `draft` significa «fuera de la cola y sin
+     * `updateSettings`): en todas, `draft` significa «fuera de la cola y sin
      * aprobación» — `review_requested_at` se borra, y también `reviewed_at`/
      * `reviewed_by`, porque una aprobación sobre contenido editado es de otra
-     * cosa. La fecha del último intento no se archiva en ninguna otra parte
-     * porque no hay historial de revisiones en F3: el log de seguridad es el
-     * que guarda el rastro, y este método no lo escribe (el controlador, que
-     * es quien sabe si el cambio tiene sentido).
+     * cosa. Si había aprobación, deja un evento `invalidated` en
+     * `form_reviews` (T8) para que el historial muestre que se perdió y por
+     * qué puerta; una devolución sin aprobación previa no inventa ese evento.
      */
-    public static function returnToDraft(int $id): void
+    public static function returnToDraft(int $id, ?int $actorId = null): void
     {
-        self::db()->execute(
-            "UPDATE forms
-             SET status = 'draft',
-                 review_requested_at = NULL,
-                 reviewed_at = NULL,
-                 reviewed_by = NULL
-             WHERE id = :id",
-            ['id' => $id]
-        );
+        $db = self::db();
+        $db->transaccionar(static function () use ($db, $id, $actorId): void {
+            $row = $db->fetch('SELECT reviewed_at FROM forms WHERE id = :id', ['id' => $id]);
+            $teniaAprobacion = $row !== null && $row['reviewed_at'] !== null;
+
+            $db->execute(
+                "UPDATE forms
+                 SET status = 'draft',
+                     review_requested_at = NULL,
+                     reviewed_at = NULL,
+                     reviewed_by = NULL
+                 WHERE id = :id",
+                ['id' => $id]
+            );
+
+            if ($teniaAprobacion) {
+                FormReview::record($id, 'invalidated', $actorId);
+            }
+        });
+        self::bumpDashboardCache();
+    }
+
+    public static function returnToDraftByReviewer(int $id, int $reviewerId, ?string $reason = null): void
+    {
+        $db = self::db();
+        $db->transaccionar(static function () use ($db, $id, $reviewerId, $reason): void {
+            $db->execute(
+                "UPDATE forms
+                 SET status = 'draft',
+                     review_requested_at = NULL,
+                     reviewed_at = NULL,
+                     reviewed_by = NULL
+                 WHERE id = :id",
+                ['id' => $id]
+            );
+            FormReview::record($id, 'returned', $reviewerId, $reason);
+        });
         self::bumpDashboardCache();
     }
 
@@ -543,29 +578,17 @@ class Form
     }
 
     /**
-     * F3 — Traza de la revisión de un formulario para la tarjeta del panel:
-     * quién lo pidió, quién lo aprobó y cuándo.
+     * F3/T8 — Historial completo de la revisión de un formulario.
      *
-     * @return array{solicitado: ?string, aprobado: ?string, aprobador: ?string}
+     * La fuente es `form_reviews`: incluye envíos, aprobaciones, devoluciones y
+     * aprobaciones invalidadas por una edición. La proyección de `forms` sigue
+     * existiendo para las consultas rápidas, pero no puede contar esta historia.
+     *
+     * @return array<int,array{action:string,reason:?string,created_at:string,actor_id:?int,actor_name:?string}>
      */
     public static function reviewTrail(int $id): array
     {
-        $row = self::db()->fetch(
-            "SELECT f.review_requested_at, f.reviewed_at, u.name AS approver
-             FROM forms f
-             LEFT JOIN users u ON u.id = f.reviewed_by
-             WHERE f.id = :id",
-            ['id' => $id]
-        );
-        if ($row === null) {
-            return ['solicitado' => null, 'aprobado' => null, 'aprobador' => null];
-        }
-
-        return [
-            'solicitado' => $row['review_requested_at'] === null ? null : (string) $row['review_requested_at'],
-            'aprobado'   => $row['reviewed_at'] === null ? null : (string) $row['reviewed_at'],
-            'aprobador'  => $row['approver'] === null ? null : (string) $row['approver'],
-        ];
+        return FormReview::forForm($id);
     }
 
     public static function submissionCount(int $formId): int

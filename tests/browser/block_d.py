@@ -134,7 +134,7 @@ with vf.VF(R) as v:
     vf.mysql('update fields set is_required=1 where id=277226')
     s, h, u = fill_form('bt-todos-los-tipos', {'field_277211': 'x', 'field_277226[0]': 'Malo'})
     vf.mysql('update fields set is_required=0 where id=277226')
-    R.check('D10', 'Selección inválida en la fila' in h and 'Debe responder todas las filas' not in h, 'la doc espera la fila concreta; el servidor dice «todas las filas» sin nombrar la fila')
+    R.check('D10', 'filas pendientes' in h and 'Fila 2' in h, 'el error nombra la fila concreta que falta')
 
     # D11
     vf.mysql("DELETE FROM rate_limits WHERE scope LIKE 'submit:%'")

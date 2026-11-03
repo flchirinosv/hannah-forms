@@ -14,7 +14,7 @@ namespace Tests\Unit;
  * actual, porque solo se ve un paso a la vez. O sea: el denominador era «las
  * preguntas de la página en la que estoy». Además, en una matriz (o un ranking)
  * bastaba UNA fila marcada para que `isEmptyValue(getFieldValue())` la diera
- * por contestada, cuando el envío exige todas (`val.matrix_all`).
+ * por contestada, cuando el envío exige todas (`val.matrix_missing`).
  *
  * Hay dos capas de test porque los dos fallos se muerde el hocico en sitios
  * distintos:

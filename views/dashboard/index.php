@@ -216,10 +216,13 @@ $relativeTs = static function (string $timestamp): string {
                                                     </form>
                                                 </li>
                                             <?php else: ?>
+                                                <?php $accion = $form['status'] === 'closed' ? 'Reabrir' : 'Publicar'; ?>
                                                 <li>
-                                                    <form method="post" action="/forms/<?= (int) $form['id'] ?>/publish" class="m-0">
+                                                    <form method="post" action="/forms/<?= (int) $form['id'] ?>/publish" class="m-0"
+                                                          data-confirm="¿<?= $form['status'] === 'closed' ? 'Reabrir este formulario? Volverá a aceptar respuestas con el mismo enlace.' : 'Publicar este formulario? Quedará disponible para cualquiera que tenga el enlace.' ?>"
+                                                          data-confirm-ok="<?= $accion ?>" data-confirm-tone="primary">
                                                         <?= \App\Core\Csrf::field() ?>
-                                                        <button type="submit" class="dropdown-item"><i class="fa-solid fa-globe me-2 text-success"></i><?= $form['status'] === 'closed' ? 'Reabrir' : 'Publicar' ?></button>
+                                                        <button type="submit" class="dropdown-item"><i class="fa-solid fa-globe me-2 text-success"></i><?= $accion ?></button>
                                                     </form>
                                                 </li>
                                             <?php endif; ?>
@@ -237,8 +240,9 @@ $relativeTs = static function (string $timestamp): string {
                                             </li>
                                             <li>
                                                 <form method="post" action="/forms/<?= (int) $form['id'] ?>/review/return" class="m-0" data-confirm="¿Devolver este formulario al dueño como borrador? No se publicará."
-                                                data-confirm-ok="Devolver" data-confirm-tone="primary">
+                                                data-confirm-ok="Devolver" data-confirm-tone="primary" data-confirm-reason>
                                                     <?= \App\Core\Csrf::field() ?>
+                                                    <input type="hidden" name="reason" value="">
                                                     <button type="submit" class="dropdown-item"><i class="fa-solid fa-rotate-left me-2 text-warning"></i>Devolver a borrador</button>
                                                 </form>
                                             </li>

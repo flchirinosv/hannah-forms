@@ -1123,8 +1123,7 @@ class AdminController
             return;
         }
         if (!Csrf::verifyRequest()) {
-            Session::flash('error', 'Token inválido.');
-            Response::redirect('/admin');
+            $this->createUserError('Token inválido.');
             return;
         }
 
@@ -1136,8 +1135,7 @@ class AdminController
 
         $invalid = AuthController::validateNewUser($name, $email, $password, $passwordConfirm);
         if ($invalid !== null) {
-            Session::flash('error', $invalid);
-            Response::redirect('/admin');
+            $this->createUserError($invalid);
             return;
         }
 
@@ -1147,28 +1145,50 @@ class AdminController
         // que nada lo dijera.
         $role = Role::find($roleId);
         if ($role === null) {
-            Session::flash('error', 'El rol indicado no existe.');
-            Response::redirect('/admin');
+            $this->createUserError('El rol indicado no existe.');
             return;
         }
 
         if (User::findByEmail($email) !== null) {
-            Session::flash('error', 'Ya hay una cuenta con ese email.');
-            Response::redirect('/admin');
+            $this->createUserError('Ya hay una cuenta con ese email.');
             return;
         }
 
         $userId = User::create($name, $email, $password, $roleId);
         if ($userId === null) {
-            Session::flash('error', 'No se pudo crear la cuenta.');
-            Response::redirect('/admin');
+            $this->createUserError('No se pudo crear la cuenta.');
             return;
         }
 
         SecurityLog::record('admin.user_create', 'usuario #' . $userId . ' rol ' . $role['name']);
-        Session::flash('success', 'Cuenta creada para ' . $email . ' (rol ' . $role['name'] . ').');
+        $mensaje = 'Cuenta creada para ' . $email . ' (rol ' . $role['name'] . ').';
+
+        // El alta es bimodal: el formulario vale sin JS (flash + PRG) y, cuando
+        // llega por `data-vf-async`, el error se pinta DENTRO del modal —que es
+        // donde está el campo— y el éxito manda al listado. Si el error fuera un
+        // 302, `fetch` lo seguiría hasta el HTML de `/admin` y el `catch` del
+        // cliente repetiría el POST nativo: el modal se cerraría justo cuando
+        // hacía falta leer el motivo.
+        if (Response::wantsJson()) {
+            Session::flash('success', $mensaje);
+            Response::json(['ok' => true, 'message' => $mensaje, 'redirect' => '/admin']);
+            return;
+        }
+
+        Session::flash('success', $mensaje);
         Response::redirect('/admin');
         return;
+    }
+
+    private function createUserError(string $mensaje): void
+    {
+        if (Response::wantsJson()) {
+            Response::json(['ok' => false, 'error' => $mensaje], 422);
+            return;
+        }
+
+        Session::flash('error', $mensaje);
+        Response::redirect('/admin');
     }
 
     public function toggleActive(): void

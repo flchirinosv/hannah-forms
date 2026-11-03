@@ -47,7 +47,9 @@ $settings = $settings ?? [];
     <?php endif; ?>
 <?php else: ?>
     <p class="text-muted small mb-3">Publica el formulario para obtener el enlace de respuesta.</p>
-    <form method="post" action="/forms/<?= (int) $form['id'] ?>/publish" id="formPublishSidebar" data-vf-async="slots">
+    <form method="post" action="/forms/<?= (int) $form['id'] ?>/publish" id="formPublishSidebar" data-vf-async="slots"
+          data-confirm="¿Publicar este formulario? Quedará disponible para cualquiera que tenga el enlace."
+          data-confirm-ok="Publicar" data-confirm-tone="primary">
         <?= \App\Core\Csrf::field() ?>
         <button type="submit" class="btn btn-success app-form-cta w-100"><i class="fa-solid fa-globe me-1"></i>Publicar ahora</button>
     </form>

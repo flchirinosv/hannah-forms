@@ -71,7 +71,23 @@ class SurveyTypesTest
     {
         $field = $this->matrixField(true);
         $result = $this->invoke('validateField', $field, ['Sabor' => 'Bien', 'Precio' => '']);
-        assertTrue(is_string($result) && str_contains($result, 'todas las filas'));
+        assertTrue(is_string($result) && str_contains($result, 'filas pendientes'));
+        assertTrue(str_contains($result, 'Precio'), 'el mensaje nombra la fila que falta');
+        assertFalse(str_contains($result, 'Sabor'), 'y no las que ya están contestadas');
+    }
+
+    public function testValidateMatrixOpcionalParcialTambienFalla(): void
+    {
+        $field = $this->matrixField(false);
+        $result = $this->invoke('validateField', $field, ['Sabor' => 'Bien', 'Precio' => '']);
+        assertTrue(is_string($result) && str_contains($result, 'Precio'), 'opcional no significa media matriz');
+    }
+
+    public function testValidateMatrixOpcionalVaciaPasa(): void
+    {
+        $field = $this->matrixField(false);
+        $result = $this->invoke('validateField', $field, ['Sabor' => '', 'Precio' => '']);
+        assertTrue($result === true, 'una opcional que no se empieza no se valida');
     }
 
     public function testValidateMatrixColumnaDesconocidaFalla(): void

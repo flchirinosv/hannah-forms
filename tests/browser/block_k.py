@@ -176,7 +176,7 @@ try:
             s.page.route('**/analytics/rows*', lambda route: route.abort())
             s.jsclick('.analytics-pager [data-paginate-page="2"]')
             s.page.wait_for_timeout(900)
-            avisos = s.page.evaluate("""() => [...document.querySelectorAll('.alert, [role="alert"], #vfToast .toast, .invalid-feedback')].map(x => x.textContent.trim()).filter(Boolean)""")
+            avisos = s.page.evaluate("""() => [...document.querySelectorAll('.alert, [role="alert"], #toastWrap .app-toast, .invalid-feedback')].map(x => x.textContent.trim()).filter(Boolean)""")
             cls4 = s.page.locator('#analyticsRows').get_attribute('class') or ''
             links4 = s.page.locator('#analyticsRows a[href*="/responses/"]').count()
             s.page.unroute('**/analytics/rows*')

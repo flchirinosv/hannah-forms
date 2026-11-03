@@ -492,6 +492,9 @@
                 })
                 .catch(function () {
                     tbody.classList.remove('vf-loading');
+                    if (typeof window.vfToast === 'function') {
+                        window.vfToast('No se pudo cargar la página de respuestas. Inténtalo de nuevo.', 'danger');
+                    }
                 });
         }
 

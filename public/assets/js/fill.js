@@ -39,7 +39,7 @@
         'val.max_len': 'Debe tener como máximo {n} caracteres.',
         'val.nps_range': 'Debe estar entre 0 y 10.',
         'val.scale_range': 'Debe elegir un valor entre 1 y {max}.',
-        'val.matrix_all': 'Debes responder todas las filas.',
+        'val.matrix_missing': 'Debes responder las filas pendientes: {rows}.',
         'val.ranking_all': 'Debes ordenar todas las opciones.',
         'val.ranking_range': 'Los órdenes deben estar entre 1 y {max}.',
         'val.ranking_unique': 'Los órdenes no pueden repetirse.',
@@ -1008,10 +1008,11 @@
         }
 
         if (type === 'matrix') {
-            const rows = card.querySelectorAll('[data-vf-row]').length;
-            const answered = card.querySelectorAll('[data-vf-row] input[type=radio]:checked').length;
-            if (answered < rows) {
-                errors.push(t('val.matrix_all'));
+            const missing = Array.prototype.filter
+                .call(card.querySelectorAll('[data-vf-row]'), (row) => !row.querySelector('input[type=radio]:checked'))
+                .map((row) => row.dataset.vfRow);
+            if (missing.length) {
+                errors.push(t('val.matrix_missing', { rows: missing.join(', ') }));
             }
         }
 
@@ -1075,7 +1076,7 @@
     //
     // En los tipos de respuesta compuesta es «completa o nada»: una matriz con
     // una de sus cinco filas marcadas NO cuenta, igual que NO deja enviar
-    // (validateField exige todas las filas, val.matrix_all). Antes el progreso
+    // (validateField exige todas las filas, val.matrix_missing). Antes el progreso
     // usaba isEmptyValue(getFieldValue()), que para una matriz devuelve «vacío»
     // solo si están TODAS las filas vacías, así que con una sola fila contestada
     // la barra se llenaba y el envío se rechazaba por el mismo dato.

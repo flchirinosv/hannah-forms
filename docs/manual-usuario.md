@@ -76,7 +76,7 @@ da, usa la instalación por terminal de §3.1.
 cp .env.example .env
 $EDITOR .env
 
-# 2. Base de datos (crea la BD y las 23 tablas)
+# 2. Base de datos (crea la BD y las 24 tablas)
 mysql < database/schema.sql
 
 # 3. Roles y permisos (NO crea usuarios)

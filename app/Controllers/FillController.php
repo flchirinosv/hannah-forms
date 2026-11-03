@@ -1174,16 +1174,15 @@ class FillController
         }
 
         // FASE 4 — Gracias (PRG, P6): redirección externa opt-in o thanks GET.
-        // P8 — Quiz: se pasa el token de capacidad, NO el id de la submission.
-        // El id es un AUTO_INCREMENT correlativo y el thanks es público: con
+        // El token de capacidad viaja SIEMPRE, no solo con el quiz: es lo que
+        // identifica la respuesta en la página de gracias sin usar el id
+        // correlativo. El id es un AUTO_INCREMENT y el thanks es público: con
         // `?sid=` bastaba recorrer enteros para leer las respuestas ajenas de
-        // ese mismo formulario (la vista muestra la respuesta literal de la
-        // persona más la correcta). El token son 128 bits, y solo lo conoce la
-        // sesión que acaba de enviar.
-        $thanksPath = '/f/' . rawurlencode((string) $form['slug']) . '/thanks';
-        if (!empty($settings['quiz']['enabled'])) {
-            $thanksPath .= '?t=' . rawurlencode($publicToken);
-        }
+        // ese mismo formulario. El token son 128 bits, y solo lo conoce la
+        // sesión que acaba de enviar. Sin quiz la vista lo ignora; con quiz lo
+        // usa para calcular la puntuación.
+        $thanksPath = '/f/' . rawurlencode((string) $form['slug']) . '/thanks'
+            . '?t=' . rawurlencode($publicToken);
         $this->redirectToThanks($form, $settings, $thanksPath);
     }
 
@@ -1227,7 +1226,7 @@ class FillController
      * La allowlist la pone quien opera la instancia (APP_REDIRECT_ALLOWLIST),
      * nunca el dueño del formulario.
      *
-     * @param string $path Ruta interna de gracias (permite querystring con ?sid)
+     * @param string $path Ruta interna de gracias (permite querystring con ?t=)
      */
     private function redirectToThanks(array $form, array $settings, string $path = ''): void
     {
@@ -1241,14 +1240,16 @@ class FillController
         }
         if ($path === '') {
             $path = '/f/' . rawurlencode((string) $form['slug']) . '/thanks';
-            // Q6 — Si el gracias se servirá en un idioma distinto del que fija
-            // el formulario (override ?lang= o navegante), llevarlo en el PRG
-            // para que la página de gracias no cambie de idioma al llegar.
-            $locale = I18n::forRequest($settings);
-            $expected = I18n::resolve($settings);
-            if ($locale !== $expected) {
-                $path .= '?lang=' . $locale;
-            }
+        }
+        // Q6 — Si el gracias se servirá en un idioma distinto del que fija
+        // el formulario (override ?lang= o navegante), llevarlo en el PRG
+        // para que la página de gracias no cambie de idioma al llegar. Se
+        // añade también cuando el path ya trae el token: el `?`/`&` depende
+        // de si la ruta lleva query, no de si venía vacía.
+        $locale = I18n::forRequest($settings);
+        $expected = I18n::resolve($settings);
+        if ($locale !== $expected) {
+            $path .= (str_contains($path, '?') ? '&' : '?') . 'lang=' . rawurlencode($locale);
         }
         Response::redirect($path);
         return;
@@ -1781,18 +1782,27 @@ class FillController
         // Matriz / Likert: el valor llega normalizado como {fila => columna}.
         if ($type === 'matrix' && is_array($value)) {
             $cols = array_map(static fn($o) => (string) $o['value'], self::matrixCols($field));
-            $allFilled = true;
-            foreach ($value as $rowLabel => $col) {
+            $filas = array_map(static fn($o) => (string) $o['value'], self::matrixRows($field));
+            $pendientes = [];
+            $answered = 0;
+            foreach ($filas as $rowLabel) {
+                $col = $value[$rowLabel] ?? '';
                 if ($col === '') {
-                    $allFilled = false;
+                    $pendientes[] = $rowLabel;
                     continue;
                 }
+                $answered++;
                 if ($cols !== [] && !in_array($col, $cols, true)) {
                     return I18n::t('val.matrix_row', $locale, ['row' => $rowLabel]);
                 }
             }
-            if (((bool) ($field['is_required'] ?? false)) && !$allFilled) {
-                return I18n::t('val.matrix_all', $locale);
+            // D10 — Completa o nada también en una opcional: si una sola fila
+            // está contestada, la matriz se valida entera. Una opcional vacía
+            // del todo no llega aquí en el submit (`isEmpty()` corta antes),
+            // pero se respeta también aquí para los llamadores directos.
+            $required = (bool) ($field['is_required'] ?? false);
+            if ($pendientes !== [] && ($required || $answered > 0)) {
+                return I18n::t('val.matrix_missing', $locale, ['rows' => implode(', ', $pendientes)]);
             }
             return true;
         }

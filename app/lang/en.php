@@ -45,7 +45,7 @@ return [
     'val.max_len'           => 'Must be at most {n} characters.',
     'val.too_long'          => 'This answer is too long.',
     'val.invalid_selection' => 'Invalid selection.',
-    'val.matrix_all'        => 'Answer all matrix rows.',
+    'val.matrix_missing'    => 'Answer the missing matrix rows: {rows}.',
     'val.matrix_row'        => 'Invalid selection in row "{row}".',
     'val.ranking_all'       => 'Assign a rank to every option.',
     'val.ranking_numbers'   => 'Ranks must be numbers.',

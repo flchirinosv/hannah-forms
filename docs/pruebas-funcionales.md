@@ -159,7 +159,7 @@ Para no perderte, prepara esto antes de empezar:
 | D7 | Editar un campo, cambiar de pestaña a **Lógica** y guardar | La pestaña Lógica no borra lo que había en Contenido ni al revés | A | |
 | D8 | Poner un campo obligatorio y enviar el formulario vacío | El navegador avisa; y si se fuerza, el servidor también lo rechaza | A | |
 | D9 | Poner mínimo/máximo/longitud en un campo de texto y número | Los mensajes de error son los del tipo correcto, no genéricos | M | |
-| D10 | Configurar una matriz con una fila incompleta al enviar | Error indicando la fila concreta | M | |
+| D10 | Configurar una matriz con una fila incompleta al enviar | Error indicando la fila concreta que falta (también en una matriz opcional a medio responder) | M | |
 | D11 | Configurar un ranking con dos opciones en la misma posición | Rechazado («posiciones repetidas») | M | |
 | D12 | Marcar un campo de texto como **dato personal** y guardar | La marca persiste | A | |
 | D13 | Intentar marcar como PII una sección o una página | No se permite (no guardan respuestas) | M | |

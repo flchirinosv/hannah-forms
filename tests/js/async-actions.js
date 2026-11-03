@@ -115,6 +115,16 @@ function classList(names) {
     };
 }
 
+/* El documento activo, para que `focus()` actualice `activeElement` como el
+ * navegador. Sin esto el foco de T23 no se puede probar: `vfApplySlots()` mira
+ * `document.activeElement` para saber si el repintado se lo llevó por delante. */
+let documentoActivo = null;
+
+function nodoContiene(raiz, buscado) {
+    if (raiz === buscado) return true;
+    return raiz.children.some((hijo) => nodoContiene(hijo, buscado));
+}
+
 /**
  * Un elemento. Solo lo que el código de `app.js` mira de verdad: atributos,
  * clases, `innerHTML`, el padre para `closest()` y `remove()`, y los selectores
@@ -195,7 +205,12 @@ function el(tag, attrs = {}, extra = {}) {
         },
         requested: 0,
         focused: 0,
-        focus() { node.focused++; node.hasFocus = true; },
+        focus() {
+            node.focused++;
+            node.hasFocus = true;
+            if (documentoActivo) documentoActivo.activeElement = node;
+        },
+        contains(otro) { return nodoContiene(node, otro); },
         /* Listeners por tipo. Lo mínimo: `addEventListener` para el botón de
          * «sí» y para los eventos `*.bs.modal` de Bootstrap (que no son eventos
          * del DOM: no se pueden despachar con `dispatchEvent`, así que aquí se
@@ -213,6 +228,18 @@ function el(tag, attrs = {}, extra = {}) {
     };
     // Fuera del literal: `node` no existe todavía dentro de él.
     node.classList = classList(node.classes);
+    /* `innerHTML = …` en el navegador sustituye los hijos. Sin esto, un nodo
+     * enfocado dentro de un hueco seguiría colgando después del repintado y
+     * `document.contains()` diría que no se perdió el foco. */
+    let htmlValue = '';
+    Object.defineProperty(node, 'innerHTML', {
+        get() { return htmlValue; },
+        set(v) {
+            htmlValue = String(v);
+            node.children.forEach((hijo) => { hijo.parent = null; });
+            node.children = [];
+        },
+    });
     // `vfToast()` asigna `className` de una tacada (una cadena con el icono y
     // el tipo de color). Sin esto, `classes` y `className` serían dos verdades
     // y las aserciones sobre el color del aviso leerían la que no se escribe.
@@ -303,6 +330,12 @@ function escenario(opciones = {}) {
         if (opciones.spinner) boton.appendChild(opciones._spin);
     }
 
+    let motivoOculto = null;
+    if (opciones.reason) {
+        motivoOculto = el('input', { name: 'reason' });
+        form.appendChild(motivoOculto);
+    }
+
     let padre = form;
     if (opciones.row) {
         padre = el('tr', { 'data-vf-row': '' });
@@ -362,27 +395,44 @@ function escenario(opciones = {}) {
      * páginas que no traen el layout del panel. */
 
     let dialogo = null;
+    let cajaMotivo = null;
+    let campoMotivo = null;
+    let cancel = null;
+    let okBoton = null;
+    let texto = null;
     if (opciones.modal) {
-        const cancel = el('button', { type: 'button', id: 'vfConfirmCancel' });
+        texto = el('p', { id: 'vfConfirmText' });
+        cajaMotivo = el('div', { id: 'vfConfirmReasonBox', class: 'd-none mt-3' });
+        cajaMotivo.classes = ['d-none', 'mt-3'];
+        campoMotivo = el('textarea', { id: 'vfConfirmReason' });
+        cajaMotivo.appendChild(campoMotivo);
+        cancel = el('button', { type: 'button', id: 'vfConfirmCancel' });
         cancel.classes = ['btn', 'btn-outline-secondary'];
+        okBoton = el('button', { type: 'button', id: 'vfConfirmOk', class: 'btn btn-danger' });
         dialogo = el('div', { id: 'vfConfirm', class: 'modal fade' });
-        dialogo.appendChild(el('p', { id: 'vfConfirmText' }));
+        dialogo.appendChild(texto);
+        dialogo.appendChild(cajaMotivo);
         dialogo.appendChild(cancel);
-        dialogo.appendChild(el('button', { type: 'button', id: 'vfConfirmOk', class: 'btn btn-danger' }));
+        dialogo.appendChild(okBoton);
         body.appendChild(dialogo);
         ids.vfConfirm = dialogo;
-        ids.vfConfirmText = dialogo.children[0];
+        ids.vfConfirmText = texto;
+        ids.vfConfirmReasonBox = cajaMotivo;
+        ids.vfConfirmReason = campoMotivo;
         ids.vfConfirmCancel = cancel;
-        ids.vfConfirmOk = dialogo.children[2];
+        ids.vfConfirmOk = okBoton;
     }
 
     const document = {
         body: body,
+        activeElement: body,
         getElementById: (id) => (Object.prototype.hasOwnProperty.call(ids, id) ? ids[id] : null),
         querySelector: (sel) => find(root, sel),
         querySelectorAll: (sel) => all(root, sel),
         createElement: (tag) => el(tag),
+        contains: (nodo) => nodoContiene(root, nodo),
     };
+    documentoActivo = document;
 
     /* Bootstrap de mentira: solo `Modal.getOrCreateInstance().show/hide`, que
      * es lo que el diálogo usa. El `hidden.bs.modal` (lo que dispara el `Esc` o
@@ -437,9 +487,12 @@ function escenario(opciones = {}) {
         dialogo: dialogo,
         campo: campo,
         aviso: aviso,
-        ok: dialogo ? dialogo.children[2] : null,
-        cancelar: dialogo ? dialogo.children[1] : null,
-        texto: dialogo ? dialogo.children[0] : null,
+        ok: okBoton,
+        cancelar: cancel,
+        texto: texto,
+        cajaMotivo: cajaMotivo,
+        campoMotivo: campoMotivo,
+        motivoOculto: motivoOculto,
         modal: modal,
         bootstrap: bootstrap,
         bootstrapVacio: false,
@@ -449,7 +502,7 @@ function escenario(opciones = {}) {
              * comprobaría que el bypass existe sin que llegue a ejecutarse. */
             const yo = this;
             form.vfRequestSubmit = function () { yo.handle(evento(form, { submitter: boton })); };
-            if (dialogo) dialogo.children[2].click();
+            if (dialogo) okBoton.click();
             else ventana.confirm(true);
             form.vfRequestSubmit = null;
         },
@@ -482,6 +535,7 @@ function montar(esc) {
         extractAssigned('vfToast'),
         extractAssigned('vfPost'),
         extract('vfApplySlots'),
+        extract('vfSyncTitle'),
         extract('vfSubmitButton'),
         extract('vfSpinner'),
         extract('vfByAttr'),
@@ -731,6 +785,39 @@ async function main() {
         is('y no en el botón que borra', esc.ok.focused, 0);
     }
 
+    console.log('El motivo de la devolución viaja con la confirmación (T8)');
+    {
+        const esc = escenario({
+            attrs: { 'data-vf-async': 'slots', 'data-confirm-reason': '', 'data-confirm-ok': 'Devolver' },
+            confirm: '¿Devolver este formulario?',
+            modal: true,
+            reason: true,
+        });
+        esc.setFetch(esc.defaultFetch({ ok: true }));
+        const { handle } = montar(esc);
+        handle(evento(esc.form));
+        await flush();
+
+        is('la caja del motivo se enseña solo con data-confirm-reason', esc.cajaMotivo.classList.contains('d-none'), false);
+        esc.campoMotivo.value = 'Falta explicar el uso de datos.';
+        esc.confirmar();
+        await flush();
+        is('el motivo llega al campo oculto del formulario', esc.motivoOculto.value, 'Falta explicar el uso de datos.');
+        is('y el envío sale una sola vez', esc.window.fetches.length, 1);
+    }
+    {
+        const esc = escenario({
+            attrs: { 'data-vf-async': 'slots' },
+            confirm: '¿Publicar?',
+            modal: true,
+        });
+        esc.setFetch(esc.defaultFetch({ ok: true }));
+        const { handle } = montar(esc);
+        handle(evento(esc.form));
+        await flush();
+        is('sin data-confirm-reason la caja queda oculta', esc.cajaMotivo.classList.contains('d-none'), true);
+    }
+
     console.log('Confirmar en el diálogo envía UNA vez y no vuelve a preguntar');
     {
         const esc = escenario({
@@ -818,6 +905,34 @@ async function main() {
         esc.dialogo.emit('shown.bs.modal');
         is('el foco se puede preparar sin preguntar nada', esc.cancelar.focused, 1);
         is('y atarlo dos veces no duplica el foco', esc.cancelar.focused, 1);
+    }
+
+    console.log('Repintar el hueco del foco lo devuelve a la insignia (T23)');
+    {
+        const esc = escenario({
+            attrs: { 'data-vf-async': 'slots' },
+            slots: ['vfSlotStatusBadge'],
+        });
+        const dentro = el('button');
+        esc.slots.vfSlotStatusBadge.appendChild(dentro);
+        dentro.focus();
+        esc.setFetch(esc.defaultFetch({ ok: true, html: { vfSlotStatusBadge: 'aprobado' } }));
+        const { handle } = montar(esc);
+        handle(evento(esc.form));
+        await flush();
+        is('el foco se perdió al repintar', esc.document.contains(dentro), false);
+        is('y vuelve a la insignia de estado', esc.slots.vfSlotStatusBadge.focused, 1);
+    }
+    {
+        const esc = escenario({
+            attrs: { 'data-vf-async': 'slots' },
+            slots: ['vfSlotStatusBadge'],
+        });
+        esc.setFetch(esc.defaultFetch({ ok: true, html: { vfSlotStatusBadge: 'aprobado' } }));
+        const { handle } = montar(esc);
+        handle(evento(esc.form));
+        await flush();
+        is('si el foco no estaba en el hueco, no se roba', esc.slots.vfSlotStatusBadge.focused, 0);
     }
 
     console.log('El aviso va junto a su campo, no flotante y por duplicado');

@@ -175,9 +175,22 @@
      * --------------------------------------------------------------- */
     function vfApplySlots(html) {
         if (!html || typeof html !== 'object') return;
+
+        /* T23 — Repintar el hueco que contiene el foco lo deja huérfano: el
+         * navegador lo manda a `<body>` y quien venía de pulsar «Enviar a
+         * revisión» pierde su sitio. Se detecta ANTES de sustituir (después
+         * el nodo ya no está dentro) y se devuelve el foco a la insignia de
+         * estado, que es el hueco que la acción acaba de cambiar. Solo si se
+         * perdió: si el usuario ya lo había movido a otro sitio, robárselo
+         * sería peor. */
+        var activo = document.activeElement;
+        var focoPerdido = false;
         Object.keys(html).forEach(function (id) {
             var slot = document.getElementById(id);
             if (!slot) return;
+            if (activo && typeof slot.contains === 'function' && slot.contains(activo)) {
+                focoPerdido = true;
+            }
             var caja = document.createElement('div');
             caja.innerHTML = html[id];
             var raiz = caja.firstElementChild;
@@ -187,12 +200,37 @@
             }
             slot.innerHTML = html[id];
         });
+        if (focoPerdido) {
+            var actual = document.activeElement;
+            var sigueEnDocumento = typeof document.contains === 'function'
+                ? document.contains(actual)
+                : actual && actual !== document.body;
+            if (!sigueEnDocumento) {
+                var insignia = document.getElementById('vfSlotStatusBadge');
+                if (insignia && typeof insignia.focus === 'function') insignia.focus();
+            }
+        }
         /* Un repintado puede traer un formulario inline nuevo (el alta del
          * roster vive en el modal): los modales escuchan este evento para
          * volver a moverlo. Sin el aviso, el campo nuevo se queda en el
          * contenedor oculto y el diálogo enseña el formulario viejo. */
         if (typeof document.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
             document.dispatchEvent(new CustomEvent('vf:slots'));
+        }
+    }
+
+    function vfSyncTitle(form) {
+        var target = form.getAttribute('data-vf-title-target');
+        if (!target) return;
+        var heading = document.querySelector(target);
+        var input = form.querySelector('[name="title"]');
+        if (!heading || !input) return;
+        var nuevo = String(input.value || '').trim();
+        if (nuevo === '') return;
+        var anterior = heading.textContent;
+        heading.textContent = nuevo;
+        if (anterior && document.title.indexOf(anterior) !== -1) {
+            document.title = document.title.replace(anterior, nuevo);
         }
     }
 
@@ -289,6 +327,20 @@
             ok.className = 'btn ' + (form.getAttribute('data-confirm-tone') === 'primary' ? 'btn-primary' : 'btn-danger');
         }
 
+        /* T8 — Solo las acciones que lo declaran (`data-confirm-reason`, sin
+         * valor) piden motivo. El campo vive en el diálogo, no en el
+         * formulario: un `<textarea>` oculto en cada tarjeta del listado y de
+         * la ficha sería el mismo campo copiado. Al confirmar se vuelca al
+         * `input[name="reason"]` del formulario, que es lo que lee el POST. */
+        var pideMotivo = form.getAttribute('data-confirm-reason') !== null;
+        var cajaMotivo = document.getElementById('vfConfirmReasonBox');
+        var campoMotivo = document.getElementById('vfConfirmReason');
+        if (cajaMotivo && cajaMotivo.classList) {
+            if (pideMotivo) cajaMotivo.classList.remove('d-none');
+            else cajaMotivo.classList.add('d-none');
+        }
+        if (campoMotivo) campoMotivo.value = '';
+
         vfPending = { form: form, submitter: submitter };
         vfConfirmWire();
         bootstrap.Modal.getOrCreateInstance(box).show();
@@ -300,6 +352,16 @@
         vfPending = null;
         if (vfConfirmBox()) bootstrap.Modal.getOrCreateInstance(vfConfirmBox()).hide();
         if (!p || !p.form) return;
+
+        /* El motivo se copia ANTES de reenviar: `requestSubmit()` vuelve a
+         * entrar en el delegado y es el `FormData` de esa segunda pasada el que
+         * viaja. Se busca el campo dentro del formulario (no por id) porque
+         * cada acción de devolución tiene el suyo. */
+        if (p.form.getAttribute('data-confirm-reason') !== null) {
+            var campo = document.getElementById('vfConfirmReason');
+            var destino = p.form.querySelector('[name="reason"]');
+            if (campo && destino) destino.value = String(campo.value || '');
+        }
 
         if (typeof p.form.requestSubmit === 'function') {
             /* `requestSubmit()` y NO `submit()`: solo el primero dispara el
@@ -421,6 +483,7 @@
                 }
 
                 vfApplySlots(r.json.html);
+                vfSyncTitle(form);
 
                 // `redirect` es para las acciones cuya pantalla ya no existe
                 // (eliminar el formulario, borrar la última respuesta): no hay

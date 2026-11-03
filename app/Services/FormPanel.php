@@ -61,7 +61,7 @@ final class FormPanel
         return [
             'vfSlotStatusBadge' => View::partial('dashboard/forms/_status_badge', ['form' => $form]),
             'vfSlotReviewTrail' => View::partial('dashboard/forms/_review_trail', [
-                'reviewTrail' => self::reviewTrail($form),
+                'reviewTrail' => Form::reviewTrail((int) $form['id']),
             ]),
             'vfSlotActions' => View::partial('dashboard/forms/_status_actions', [
                 'form'           => $form,
@@ -94,18 +94,5 @@ final class FormPanel
             'message' => $message,
             'html'    => self::slots($formId),
         ]);
-    }
-
-    /**
-     * F3 — La traza solo se calcula si hay algo que contar, igual que en la
-     * vista (`views/dashboard/forms/show.php`): son dos consultas que en cada
-     * visita de una ficha que no está en revisión no dicen nada.
-     */
-    private static function reviewTrail(array $form): ?array
-    {
-        if ($form['status'] !== 'in_review' && $form['reviewed_at'] === null) {
-            return null;
-        }
-        return Form::reviewTrail((int) $form['id']);
     }
 }

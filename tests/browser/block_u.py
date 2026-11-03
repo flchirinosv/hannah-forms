@@ -94,9 +94,16 @@ try:
         html = "\n".join(p.read_text(errors="ignore") for p in src)
         primary = re.findall(r'data-confirm-ok="([^"]+)"[^>]*data-confirm-tone="primary"', html)
         danger = re.findall(r'data-confirm-ok="([^"]+)"(?![^>]*data-confirm-tone)', html)
-        publicar = 'data-confirm-ok="Publicar"' in html
-        R.check("U6", publicar and any("Aprobar" in x for x in primary) and any("Activar" in x for x in primary)
-                and any("Devolver" in x for x in primary), f"publicar={publicar} primary={primary[:6]}")
+        publicar = bool(re.search(r'data-confirm-ok="Publicar"[^>]*data-confirm-tone="primary"', html))
+        # «Activar» no es un literal: el mismo formulario dice «Desactivar» en la
+        # otra rama de `is_active`, así que el tono también es una expresión. Un
+        # escaneo que solo busque texto literal no puede verlo y daba U6 por
+        # fallido aunque la vista estuviera bien.
+        activar = ('data-confirm-ok="<?= $accion ?>"' in html
+                   and "data-confirm-tone=\"<?= $vaActivar ? 'danger' : 'primary' ?>\"" in html
+                   and "$accion = $vaActivar ? 'Desactivar' : 'Activar';" in html)
+        R.check("U6", publicar and activar and any("Aprobar" in x for x in primary)
+                and any("Devolver" in x for x in primary), f"publicar={publicar} activar={activar} primary={primary[:6]}")
         R.check("U7", any("Eliminar formulario" in x for x in danger) and any("Quitar" in x for x in danger),
                 f"danger={danger[:8]}")
 
