@@ -65,6 +65,44 @@ class InstallGuardTest
         assertFalse(InstallGuard::estaInstalado());
     }
 
+    public function testElMarcadorGuardaLaVersionDeAppYEsquema(): void
+    {
+        InstallGuard::marcarInstalado('admin@test.local', '1.2.3', '0010_algo.php');
+
+        $lock = InstallGuard::leerLock();
+
+        assertSame('1.2.3', $lock['app_version'] ?? null);
+        assertSame('0010_algo.php', $lock['schema_version'] ?? null);
+        assertSame(PHP_VERSION, $lock['php_version'] ?? null);
+        assertTrue(isset($lock['installed_at']), 'guarda la fecha de instalación');
+        assertTrue(isset($lock['updated_at']), 'guarda la de actualización');
+    }
+
+    public function testActualizarLockPreservaLoQueNoSeToca(): void
+    {
+        InstallGuard::marcarInstalado('admin@test.local', '1.0.0', '0001_a.php');
+        $antes = InstallGuard::leerLock();
+
+        InstallGuard::actualizarLock([
+            'app_version'    => '1.1.0',
+            'schema_version' => '0002_b.php',
+        ]);
+        $despues = InstallGuard::leerLock();
+
+        assertSame('1.1.0', $despues['app_version'] ?? null);
+        assertSame('0002_b.php', $despues['schema_version'] ?? null);
+        assertSame($antes['installed_at'] ?? null, $despues['installed_at'] ?? null);
+        assertSame('admin@test.local', $despues['admin_email'] ?? null);
+    }
+
+    public function testUnLockIlegibleSeLeeComoArrayVacioPeroSigueInstalado(): void
+    {
+        file_put_contents($this->dir . '/installed.lock', 'no es json');
+
+        assertTrue(InstallGuard::estaInstalado(), 'el fichero existe');
+        assertSame([], InstallGuard::leerLock(), 'pero no hay datos legibles');
+    }
+
     public function testElInstaladorRealNoEstaMarcadoEnElRepo(): void
     {
         // Si el repo trajera el marcador, nadie podría instalar la app con este

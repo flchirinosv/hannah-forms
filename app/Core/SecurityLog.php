@@ -207,6 +207,9 @@ final class SecurityLog
             'instance.network_update',
             // AG10 — Webhook red local.
             'instance.webhook_update',
+            // Actualización web de la instancia (migraciones de BD).
+            'instance.update',
+            'instance.update_failed',
             'form.delete',
             'form.duplicate',
             'form.publish',

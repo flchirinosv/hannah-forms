@@ -27,6 +27,7 @@ use App\Core\EnvWriter;
 use App\Core\Response;
 use App\Core\Secret;
 use App\Core\Session;
+use App\Core\Version;
 use App\Core\View;
 use App\Services\InstallGuard;
 use App\Services\Installer;
@@ -52,9 +53,7 @@ header('X-Frame-Options: DENY');
 // --- Estado del asistente ----------------------------------------------------
 // Se resuelve ANTES del gate: al terminar, el instalador se marca como hecho y
 // redirige a `?paso=listo`; sin esta excepción, la propia redirección final
-// caería en el 403 y nadie vería «Instalación completada». Lo mismo pasa en una
-// reinstalación con `?force`: el paso base redirige a `?paso=admin` sin el
-// parámetro y la sesión en curso es la que mantiene el asistente abierto.
+// caería en el 403 y nadie vería «Instalación completada».
 $paso = (string) ($_GET['paso'] ?? 'requisitos');
 $datos = Session::get('vf_install_datos', []);
 if (!is_array($datos)) {
@@ -62,8 +61,10 @@ if (!is_array($datos)) {
 }
 
 // --- Gate: si ya hay instalación, el instalador no hace nada más. ------------
-if (InstallGuard::estaInstalado() && !isset($_GET['force'])
-    && $paso !== 'listo' && $datos === []) {
+// No hay bypass por URL (`?force` se retiró): reinstalar exige borrar el lock a
+// mano en el servidor. Un parámetro público que reabre el asistente es una vía
+// para pisar una instalación viva.
+if (InstallGuard::estaInstalado() && $paso !== 'listo') {
     http_response_code(403);
     View::render('install/installed', [], 'install');
     exit;
@@ -175,7 +176,11 @@ if ($metodo === 'POST') {
 
                 $writer->save();
 
-                InstallGuard::marcarInstalado($adminForm['email']);
+                InstallGuard::marcarInstalado(
+                    $adminForm['email'],
+                    Version::current(),
+                    Installer::versionEsquema($raiz)
+                );
 
                 Session::remove('vf_install_datos');
                 Response::redirect('/install.php?paso=listo');

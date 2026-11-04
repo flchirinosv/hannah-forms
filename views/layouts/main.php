@@ -6,6 +6,23 @@ use App\Core\View;
 $currentUser = Auth::user();
 $currentPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 $appName = Brand::name();
+
+// Aviso de actualización: solo para el rol `admin` del sistema. Se come
+// cualquier error (BD a medio migrar, lock ilegible) porque un banner no puede
+// tumbar la pantalla que el usuario ha pedido. La comprobación es de solo
+// lectura: no aplica nada.
+$avisoActualizacion = null;
+if (($currentUser['role_name'] ?? '') === 'admin') {
+    try {
+        $vfUpdater = new \App\Services\Updater(\App\Core\Config::all(), dirname(__DIR__, 2));
+        $vfEstado = $vfUpdater->estado();
+        if ($vfEstado['puede_actualizar']) {
+            $avisoActualizacion = $vfEstado;
+        }
+    } catch (\Throwable $e) {
+        $avisoActualizacion = null;
+    }
+}
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -115,6 +132,19 @@ $appName = Brand::name();
         </header>
 
 <main class="container-fluid py-4 main-container flex-grow-1">
+    <?php if ($avisoActualizacion !== null): ?>
+        <div class="alert alert-info app-alert d-flex flex-wrap align-items-center gap-2" role="status">
+            <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i>
+            <span>
+                Hay una actualización pendiente
+                <?php if ($avisoActualizacion['app_pendiente']): ?>
+                    (<?= View::escape($avisoActualizacion['app_version_instalada']) ?>
+                    → <?= View::escape($avisoActualizacion['app_version_actual']) ?>)
+                <?php endif; ?>.
+            </span>
+            <a href="/update.php" class="btn btn-outline-primary ms-auto app-form-cta">Revisar actualización</a>
+        </div>
+    <?php endif; ?>
     <?php if (\App\Core\Session::hasFlash('success')): ?>
         <div class="alert alert-success alert-dismissible fade show app-alert" role="alert">
             <i class="fa-solid fa-circle-check me-1"></i><?= View::escape(\App\Core\Session::getFlash('success')) ?>

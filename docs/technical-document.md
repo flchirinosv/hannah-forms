@@ -2,7 +2,7 @@
 
 **Proyecto:** VanillaForms
 **Version:** 1.2.0
-**Fecha:** 2026-10-05 (listado del panel paginado)
+**Fecha:** 2026-11-03 (actualizador web)
 **Estado:** Estable
 
 ---
@@ -13,7 +13,7 @@ VanillaForms es un sistema de formularios web self-hosted construido con PHP 8.2
 
 **Objetivo principal:** Sistema auto-hospedado de creacion y gestion de formularios con control total sobre datos y privacidad.
 
-**Estado actual:** Funcional, con la suite en verde (**1032 tests**) y auditoría de seguridad (2026-09-25) con remediaciones aplicadas. Reconciliado el 2026-09-28 (fase 3 horaria/analítica, fase 4 de limpieza y decisiones F5) y el 2026-10-02 (F0.4-uno…cuatro: el panel y `/admin` contestan JSON por fetch y el camino sin JavaScript sigue siendo un POST normal, `docs/decisiones.md`). Y el 2026-10-05, M2: el listado de formularios pagina en el servidor y por eso su búsqueda, filtro y orden viajan en la URL (`docs/decisiones.md`).
+**Estado actual:** Funcional, con la suite en verde (**1426 tests**) y auditoría de seguridad (2026-09-25) con remediaciones aplicadas. Reconciliado el 2026-09-28 (fase 3 horaria/analítica, fase 4 de limpieza y decisiones F5) y el 2026-10-02 (F0.4-uno…cuatro: el panel y `/admin` contestan JSON por fetch y el camino sin JavaScript sigue siendo un POST normal, `docs/decisiones.md`). El 2026-10-05, M2: el listado de formularios pagina en el servidor y por eso su búsqueda, filtro y orden viajan en la URL. El 2026-11-03 se añade el actualizador web (`/update.php`), `VERSION` y el lock de versiones (`docs/decisiones.md`).
 
 ---
 
@@ -64,6 +64,7 @@ HTTP Response
 |------|----------------|-----------|
 | **Front Controller** | Configuracion, arranque, dispatch | `public/index.php` |
 | **Instalador** | Asistente web `/install.php` (entrypoint aparte: no carga el bootstrap porque este muere sin BD) | `public/install.php` |
+| **Actualizador** | Estado y migraciones desde `/update.php` (entrypoint aparte, solo rol `admin` del sistema) | `public/update.php` |
 | **Router** | Matching URL -> handler + middleware | `app/Core/Router.php` |
 | **Controllers** | Manejar request/response, validar, orquestar | `app/Controllers/` |
 | **Models** | Acceso a datos y logica de dominio | `app/Models/` |
@@ -87,7 +88,12 @@ HTTP Response
 - `RosterPanel` (servicio): el panel del listado de participantes de `GET /forms/{id}/access` (sus seis huecos y el HTML de cada uno).
 - `EnvWriter` (AG11): escritor **atomico** del `.env` (tmp + `rename`, preserva comentarios y orden, no duplica claves, `0600`).
 - `Installer` (servicio, AG11): conecta con PDO **sin `dbname`**, crea la base, reescribe el `USE`/`CREATE DATABASE` de `schema.sql`/`seed.sql`, aplica migraciones y crea el primer admin (rol `admin` por nombre).
-- `InstallGuard` (servicio, AG11): gate de «ya instalado» (marcador `storage/installed.lock`, `0600`) y comprobacion de requisitos del servidor.
+- `InstallGuard` (servicio, AG11): gate de «ya instalado» (marcador `storage/installed.lock`, `0600`), comprobacion de requisitos del servidor y versiones de app/esquema.
+- `Version` (Core): lee `VERSION` y compara versiones; `0.0.0` cuando falta o es invalida.
+- `MigrationRunner` (servicio): unico aplicador de `database/migrations/`, compartido por instalador, CLI y actualizador. Registra cada migracion despues de ejecutarla.
+- `DatabaseBackup` (servicio): volcado previo con `mysqldump`/`mariadb-dump`, credenciales temporales `0600` y salida directa a `storage/backups/`.
+- `Updater` (servicio): estado, bloqueos, backup opcional, migraciones, lock de version y lock de proceso (`storage/update.lock`).
+- `Maintenance` (Core): `storage/maintenance.lock` con TTL de 900 s; `public/index.php` responde 503 + `Retry-After: 120` antes del bootstrap.
 
 ---
 
@@ -463,7 +469,7 @@ Response: text/csv attachment (respeta el filtro de fechas)
 
 ### Estado actual
 - Runner propio creado en `scripts/test.php` (sin dependencias, no usa Composer/PHPUnit). Filtros con espacio: `--filter <substring del MÉTODO>`, `--path <directorio>` (un filtro que no casa con nada ejecuta 0 tests y sale verde — comprobar el contador).
-- Suite: `tests/unit/*.php` — **1142 tests en verde** en 103 archivos (Core, Models, Controllers parcial, integración sobre BD real con datos temporales `@test.local`, smoke de TODAS las rutas con el Router real en `ControllerActionsTest`, y `ViewStructureTest` sobre las 70 vistas). Además hay un arnés de JS sin dependencias (`tests/js/async-actions.js`, 93 casos) que **ejecuta el `app.js` real** contra un DOM mínimo: node es opcional y sin él el caso avisa y pasa. El detalle de fases vive en `docs/roadmap-encuesta.md`.
+- Suite: `tests/unit/*.php` — **1426 tests en verde** en 135 archivos (Core, Models, Controllers parcial, integración sobre BD real con datos temporales `@test.local`, smoke de TODAS las rutas con el Router real en `ControllerActionsTest`, y `ViewStructureTest` sobre las 84 vistas). Además hay un arnés de JS sin dependencias (`tests/js/async-actions.js`, 93 casos) que **ejecuta el `app.js` real** contra un DOM mínimo: node es opcional y sin él el caso avisa y pasa. El detalle de fases vive en `docs/roadmap-encuesta.md`.
 
 ### Ejecucion
 ```bash

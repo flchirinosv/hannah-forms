@@ -14,7 +14,7 @@ El *por qué* de cada cambio está archivado en `docs/decisiones.md`.
 
 ## Comandos
 
-- Suite completa: `php scripts/test.php` → 129 archivos, 1385 métodos, ~8–13 min;
+- Suite completa: `php scripts/test.php` → 135 archivos, 1426 métodos, ~12 min;
   sale 1 solo si hay `Fallidos` o `Errores`.
 - Un test: `php scripts/test.php --filter <substring del NOMBRE DEL MÉTODO>` (con
   espacio, no `--filter=`). Casa por **nombre de método**, no de clase: un filtro
@@ -51,11 +51,12 @@ receta de migración idempotente; los commands `/test`, `/migrate` y
   controlador. `public/index.php` es el único PHP que ve el web server en la app
   en marcha; `public/install.php` es el **entrypoint aparte** del instalador
   (AG11), porque `bootstrap.php` muere si la BD no existe y ninguna ruta llegaría
-  a dibujarse.
+  a dibujarse. `public/update.php` es el del actualizador, por lo mismo: no puede
+  depender de columnas que la migración todavía no ha creado.
 - Autoload PSR-4 propio `App\` → `app/` (`config/autoload.php`): `Controllers` (14),
-  `Core` (el middleware vive en `Core/Middleware/Middleware.php`), `Models` (10),
-  `Services` (21), `lang/{es,en}.php`.
-  `views/` = 78 plantillas y partials con `View` (veintisiete con prefijo `_`, sin ruta
+  `Core` (el middleware vive en `Core/Middleware/Middleware.php`), `Models` (11),
+  `Services` (25), `lang/{es,en}.php`.
+  `views/` = 84 plantillas y partials con `View` (veintiocho con prefijo `_`, sin ruta
   propia: se pintan dentro de otra); `public/assets/js/` = `builder`, `fill`,
   `dashboard`, `analytics`, `app`, `print` + 3 librerías vendorizadas.
 - **Los recuentos de este fichero se miden, no se recuerdan**:
@@ -100,7 +101,7 @@ receta de migración idempotente; los commands `/test`, `/migrate` y
 - Los asserts (`assertTrue`, `assertEquals`, `assertSame`, `assertNull`,
   `assertNotNull`, `assertArrayHasKey`, `assertFalse`, `fail`) los **define**
   `scripts/test.php`, así que un archivo de test **no corre directo**.
-- **74 de los 129 archivos tocan la BD real** (los que llaman
+- **75 de los 135 archivos tocan la BD real** (los que llaman
   `Database::getInstance`): necesitan `pdo_mysql` + `mbstring` y MariaDB con el
   esquema de `.env`. Crean datos temporales (`@test.local`, tablas `_db_test*`) y
   se auto-limpian.
@@ -1118,10 +1119,10 @@ receta de migración idempotente; los commands `/test`, `/migrate` y
   está antes de los modales: anidarlo dentro de algo oculto no cambia nada de lo que
   se ve, y por eso el fallo parecía del modal y no de la vista. **Cuando algo se ve
   pero no funciona, comprueba que lo que se movió estaba vacío.**
-- `ViewStructureTest` recorre las 70 vistas como el parser del navegador: ninguna
+- `ViewStructureTest` recorre las 84 vistas como el parser del navegador: ninguna
   etiqueta sin cerrar, y **ningún `.modal` dentro de otro elemento** (todo lo que lo
   contiene está oculto, por definición casi). Los dos tests llevan guard
-  anti-vacío —`count($vistas) >= 50` (hay 70), `> 1800` aperturas vistas y
+  anti-vacío —`count($vistas) >= 50` (hay 84), `> 1800` aperturas vistas y
   `>= 6` modales encontrados—
   porque un test de estructura que no recorre pasa verde por construcción, y así
   pasó al escribirlo (`foreach` sobre el `int` de `preg_match_all`).
@@ -1383,6 +1384,47 @@ receta de migración idempotente; los commands `/test`, `/migrate` y
   que su `max-height` está topado a `min(60vh, 24rem)`: un menú más alto se
   sale por abajo y queda cortado (y no lo caza ningún test de PHP, se vio en el
   navegador).
+
+**Actualizador web**
+
+- **`VERSION` (raíz) es la versión del código desplegado** y
+  `storage/installed.lock` la que está instalada (`app_version`, `schema_version`,
+  `installed_at`, `updated_at`, `admin_email`, `php_version`, `0600`). `Version` y
+  `InstallGuard` son las únicas puertas de esa comparación. Un lock sin versiones
+  es **legacy**: se puede regularizar sin migraciones y sin tocar datos.
+- **`/update.php` es break-glass, no una ruta más**: entrypoint propio, sin
+  `config/bootstrap.php`, sin `Auth::user()` y sin el layout principal. Solo entra
+  el **rol `admin` del sistema**, leído con una consulta mínima (`users.id`,
+  `users.is_active`, `roles.name`), no `admin.access`. El layout es
+  `views/layouts/update.php`.
+- **Una actualización solo aplica migraciones, nunca `schema.sql` ni `seed.sql`**:
+  esos dos son de instalación nueva. `MigrationRunner` es el único aplicador y lo
+  comparten `Installer`, `database/migrate.php` y `Updater`; registra cada
+  migración **después** de que termine y no envuelve DDL en transacción.
+- **El backup es opcional y por defecto Sí**, pero si el usuario lo elige y falla,
+  **no se migra, no se toca el lock y se ofrece reintentar**. `DatabaseBackup` usa
+  `mysqldump` o `mariadb-dump`, credenciales en un fichero temporal `0600` y
+  `--defaults-extra-file` (nunca la clave en la línea de comandos), escribe directo
+  en `storage/backups/` y borra el parcial si falla.
+- **El lock de versión se escribe al final**, tras las migraciones, y conserva
+  `installed_at`/`admin_email`; un fallo no lo adelanta. `updated_at` solo cambia
+  con una actualización real.
+- **Mantenimiento antes del bootstrap**: `public/index.php` mira
+  `Maintenance::activo()` antes de conectar a la BD y responde **503** con
+  `Retry-After: 120`; el TTL es 900 s y el lock `storage/maintenance.lock` se
+  libera en `finally` y en `register_shutdown_function` (un fatal no pasa por
+  `finally`).
+- **`storage/update.lock` impide dos actualizaciones a la vez** (`flock`, `0600`).
+  `enCurso()` solo comprueba; el segundo proceso no entra.
+- **Bloqueos deliberados**: código más antiguo que la BD, migraciones aplicadas
+  que este código ya no tiene, `VERSION` ausente/inválida, lock ilegible o base
+  con esquema más nuevo. No se adivina: se muestra qué desplegar.
+- **`?force` ya no existe**: una instalación marcada responde 403 en
+  `/install.php` salvo `?paso=listo`; reinstalar exige borrar el lock a mano.
+- La pantalla de estado se pinta con `views/update/index.php`; el aviso del panel
+  (`views/layouts/main.php`) solo sale para `role_name === 'admin'` y está envuelto
+  en `try/catch` para no romper el dashboard. Logs: `instance.update` e
+  `instance.update_failed`.
 
 **Router, params y respuestas**
 
@@ -1957,7 +1999,10 @@ auditable. En sentido contrario, el **preview en vivo (`previewBody()`)
 `Submission::setIdBatchForTesting`, `RateLimiter::setCleanupProbability`,
 `Request::setRequestBodyForTests/setTrustProxyForTesting`,
 `Response::setRecordHalt/lastHalt`, `RedirectGuard::setAllowlistForTesting`,
-`PublicUrl::setBaseForTesting`, `Auth::forgetCache`. `Config` no tiene setter:
+`PublicUrl::setBaseForTesting`, `Auth::forgetCache`,
+`InstallGuard::setLockPathForTesting`, `Maintenance::setLockPathForTesting`,
+`Updater::setLockPathForTesting`, `DatabaseBackup::setBinaryForTesting`.
+`Config` no tiene setter:
 para lo suyo, o `null` = se lee de la config, o un seam propio.
 **`Secret::setKeyForTesting(null)` NO significa «sin clave»**: vuelve a leer
 `APP_KEY` del `.env` (una instalación normal ya la tiene). Para probar la
@@ -1974,7 +2019,7 @@ probando la rama equivocada).
 - `docs/manual-usuario.md`: manual de instalación y uso (para quien opera la
   instancia). Escrito contra el código: si necesitas saber cómo funciona algo,
   **mira el código y actualiza el manual**, no al revés.
-- `docs/pruebas-funcionales.md`: 629 comprobaciones manuales en 35 bloques (A–Z, AA,
+- `docs/pruebas-funcionales.md`: 650 comprobaciones manuales en 36 bloques (A–Z, AA,
    las regresiones R, la tanda visual S, las acciones sin recarga T, el
    diálogo de confirmación con el alta de la allowlist U, la pantalla de
    participantes V, el identificador de la lista W, el filtro de la analítica
@@ -1982,7 +2027,7 @@ probando la rama equivocada).
    el correo de invitación AA, el listado paginado del panel AB, la galería del
    modal de nuevo formulario AC, la consola de administración con modales AD, el
    recordatorio por correo AE, la marca de la instancia AF, el correo SMTP AG, la
-   identidad operativa AH, el anti-bot AI y el instalador web AJ), para detectar
+   identidad operativa AH, el anti-bot AI, el instalador y actualizador web AJ), para detectar
   problemas que la suite no ve
   (teclado, maquetación, flujo en pantalla). Al tocar el builder, el fill o el
   panel, R, S, T, U, AA y AE son la

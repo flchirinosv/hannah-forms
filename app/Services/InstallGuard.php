@@ -46,13 +46,75 @@ final class InstallGuard
     }
 
     /**
-     * Marca la instalación como completada. Escribe un JSON con la fecha (UTC) y
-     * el email del primer admin —sin la contraseña— para que quede un rastro de
-     * cuándo se instaló esto. `0600`.
+     * Marca la instalación como completada. Escribe un JSON con la fecha (UTC),
+     * el email del primer admin —sin la contraseña— y las versiones de app y
+     * esquema. `0600`.
+     *
+     * La versión de esquema es el nombre del último fichero de migración
+     * aplicado, no la versión de la app: una actualización puede traer código
+     * nuevo sin migraciones, y son dos cosas distintas.
      *
      * @throws \RuntimeException si no se puede escribir.
      */
-    public static function marcarInstalado(string $adminEmail): void
+    public static function marcarInstalado(
+        string $adminEmail,
+        ?string $appVersion = null,
+        ?string $schemaVersion = null
+    ): void {
+        self::escribirLock([
+            'installed_at'   => gmdate('c'),
+            'updated_at'     => gmdate('c'),
+            'admin_email'    => $adminEmail,
+            'php_version'    => PHP_VERSION,
+            'app_version'    => $appVersion ?? \App\Core\Version::current(),
+            'schema_version' => $schemaVersion,
+        ]);
+    }
+
+    /**
+     * Datos del lock de instalación. Devuelve `[]` si no existe o no es un JSON
+     * válido: quien lo lea tiene que tratar ese caso como «versión desconocida»,
+     * no como «no instalado» (`estaInstalado()` es la puerta para eso).
+     *
+     * @return array<string, mixed>
+     */
+    public static function leerLock(): array
+    {
+        $path = self::lockPath();
+        if (!is_file($path)) {
+            return [];
+        }
+
+        $contenido = @file_get_contents($path);
+        if ($contenido === false || trim($contenido) === '') {
+            return [];
+        }
+
+        $datos = json_decode($contenido, true);
+
+        return is_array($datos) ? $datos : [];
+    }
+
+    /**
+     * Actualiza el lock preservando las claves que no se tocan. Es el camino de
+     * la actualización: el admin y la fecha de instalación no se reescriben.
+     *
+     * @param array<string, mixed> $cambios
+     */
+    public static function actualizarLock(array $cambios): void
+    {
+        self::escribirLock(array_merge(self::leerLock(), $cambios));
+    }
+
+    /**
+     * Escritura atómica del lock (`0600`). Escribe en un temporal del mismo
+     * directorio y renombra, para que una caída a mitad no deje el marcador
+     * truncado y la app crea que no está instalada.
+     *
+     * @param array<string, mixed> $datos
+     * @throws \RuntimeException si no se puede escribir.
+     */
+    private static function escribirLock(array $datos): void
     {
         $path = self::lockPath();
         $dir = dirname($path);
@@ -61,14 +123,18 @@ final class InstallGuard
             throw new \RuntimeException('No se pudo crear el directorio del marcador de instalación.');
         }
 
-        $contenido = json_encode([
-            'installed_at' => gmdate('c'),
-            'admin_email'  => $adminEmail,
-            'php_version'  => PHP_VERSION,
-        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n";
+        $contenido = json_encode($datos, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n";
+        $tmp = $dir . '/.installed.lock.tmp.' . bin2hex(random_bytes(6));
 
-        if (file_put_contents($path, $contenido) === false) {
+        if (file_put_contents($tmp, $contenido) === false) {
             throw new \RuntimeException('No se pudo escribir el marcador de instalación.');
+        }
+
+        @chmod($tmp, 0600);
+
+        if (!@rename($tmp, $path)) {
+            @unlink($tmp);
+            throw new \RuntimeException('No se pudo reemplazar el marcador de instalación.');
         }
 
         @chmod($path, 0600);

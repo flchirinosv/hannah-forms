@@ -1,10 +1,10 @@
 # Informe de pruebas funcionales con Lightpanda
 
-Generado: 2026-11-01 23:12:55
+Generado: 2026-11-03 21:42:27
 
 ## Resumen
 
-- **OK**: 593
+- **OK**: 597
 - **FALLA**: 25
 - **N/A**: 19
 
@@ -200,7 +200,7 @@ Generado: 2026-11-01 23:12:55
 | AI2 | OK | Rellena la site key y la secret y guarda | status=200 |
 | AI3 | OK | Reabre tras guardar la secret | secret oculta y guardada |
 | AI4 | OK | Guarda solo otro campo sin tocar la secret | secret intacta al guardar solo site |
-| AI5 | OK | Marca «Borrar la secret key guardada» y guarda | status=200 alertas=Turnstile necesita la site key Y la secret key a la vez: con una sola, los formularios con anti-bot dejarían de servirse. \| No hay ningún servidor configurado, así que los correos no se envían (la app funciona igual: solo no salen los avisos). |
+| AI5 | OK | Marca «Borrar la secret key guardada» y guarda, dejando la site key | status=200 alertas=Turnstile necesita la site key Y la secret key a la vez: con una sola, los formularios con anti-bot dejarían de servirse. \| No hay ningún servidor configurado, así que los correos no se envían (la app funciona igual: solo no salen los avisos). |
 | AI6 | OK | Guarda solo la site key (sin secret) | rechaza solo site: Turnstile necesita la site key Y la secret key a la vez: con una sola, los formularios con anti-bot dejarían de servirse. \| No hay ningún servidor configurado, así que los correos no se envían (la app funciona igual: solo no salen los avisos). \| Sin claves, los formularios que tengan el anti-bot encendido no se pueden responder (la app funciona igual: solo quedan bloqueados esos). |
 | AI7 | OK | Guarda solo la secret (sin site key) | rechaza solo secret: Turnstile necesita la site key Y la secret key a la vez: con una sola, los formularios con anti-bot dejarían de servirse. \| No hay ningún servidor configurado, así que los correos no se envían (la app funciona igual: solo no salen los avisos). \| Sin claves, los formularios que tengan el anti-bot encendido no se pueden responder (la app funciona igual: solo quedan bloqueados esos). |
 | AI8 | OK | Deja ambas en blanco y guarda | ambas borradas |
@@ -213,22 +213,26 @@ Generado: 2026-11-01 23:12:55
 | # | Estado | Qué se comprobó | Detalle |
 |---|---|---|---|
 | AJ1 | OK | Abre `/install.php` en una instalación ya hecha | 403 |
-| AJ2 | OK | Abre `/install.php` con `?force` en una instalación hecha | 200 |
+| AJ2 | OK | Abre `/install.php?force&paso=base` en una instalación hecha | 403 |
 | AJ3 | OK | Paso «Requisitos» con todo correcto | 200 |
 | AJ4 | OK | Quita permiso de escritura a `storage/uploads` y recarga | 200 |
-| AJ5 | OK | Rellena host/base/usuario/clave válidos y continúa | 200 http://127.0.0.1:38617/install.php?paso=admin |
+| AJ5 | OK | Rellena host/base/usuario/clave válidos y continúa | 200 http://127.0.0.1:33363/install.php?paso=admin |
 | AJ6 | OK | Escribe un nombre de base con `;` o espacio | 200 |
 | AJ7 | OK | Contraseña de BD incorrecta | 200 |
 | AJ8 | OK | Crea el admin con email inválido | 200 |
 | AJ9 | OK | Crea el admin con contraseña corta o distinta a la repetición | 200/200 |
-| AJ10 | OK | Completa el paso admin y termina | 200 http://127.0.0.1:38617/install.php?paso=listo |
-| AJ11 | OK | Entra con el email y la contraseña elegidos | 200 http://127.0.0.1:38617/dashboard role=1/1 |
+| AJ10 | OK | Completa el paso admin y termina | 200 http://127.0.0.1:33363/install.php?paso=listo |
+| AJ11 | OK | Entra con el email y la contraseña elegidos | 200 http://127.0.0.1:33363/dashboard role=1/1 |
 | AJ12 | OK | Inspecciona `app_settings` y `users` | admin y app_settings |
 | AJ13 | OK | Mira el `.env` tras instalar | mode=0o600 key=44 |
-| AJ14 | OK | Inspecciona `storage/installed.lock` | {'installed_at': '2026-11-02T03:12:49+00:00', 'admin_email': 'aj-admin@test.local', 'php_version': '8.4.27'} |
+| AJ14 | OK | Inspecciona `storage/installed.lock` | {'installed_at': '2026-11-04T01:42:16+00:00', 'updated_at': '2026-11-04T01:42:16+00:00', 'admin_email': 'aj-admin@test.local', 'php_version': '8.4.27', 'app_version': '1.0.0', 'schema_version': '0022_form_reviews.php'} |
 | AJ15 | OK | Reabre `/install.php` tras terminar | 403 |
-| AJ16 | OK | Repite la instalación teniendo ya `APP_KEY` en el `.env` | key_igual=True |
-| AJ17 | OK | Intenta el POST del instalador sin token CSRF | 400 |
+| AJ16 | OK | Deja una migración pendiente y abre `/update.php` como admin del sistema | 200 |
+| AJ17 | OK | Actualiza con backup | 200 http://127.0.0.1:33363/update.php lock=9999_aj_update.php backups=1 |
+| AJ18 | OK | Recarga `/update.php` tras actualizar | 200 |
+| AJ19 | OK | Entra a `/update.php` con un usuario que no es `admin` del sistema | 403 |
+| AJ20 | OK | Abre `/update.php` sin sesión | 200 http://127.0.0.1:33363/login |
+| AJ21 | OK | Activa `storage/maintenance.lock` y pide `/` | 503 retry=120 |
 ### Bloque B
 
 | # | Estado | Qué se comprobó | Detalle |

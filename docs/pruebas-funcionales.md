@@ -4,7 +4,7 @@ Lista de comprobaciones para **detectar problemas** en una instalación, antes
 de un despliegue y después de cualquier cambio. Escrita contra el código
 (verificada contra el código).
 
-No sustituye a la suite automática (`php scripts/test.php`, 1250 casos): esa
+No sustituye a la suite automática (`php scripts/test.php`, 1426 casos): esa
 verifica reglas y casos límite sin navegador. Esta tabla verifica lo que solo
 se ve en pantalla: que algo se vea bien, que un botón esté donde debe, que el
 teclado funcione.
@@ -23,7 +23,7 @@ teclado funcione.
 | **P.** | Prioridad: **A** = bloqueante (rompe el uso o pierde datos), **M** = molestia real, **B** = estética. |
 | **Estado** | Lo rellenas tú: `OK`, `FALLA` o `N/A` (y por qué). |
 
-**612 pruebas** en 34 bloques (contadas con `grep -cE '^\| [A-Z]+[0-9]+[a-z]? \|'`;
+**650 pruebas** en 36 bloques (contadas con `grep -cE '^\| [A-Z]+[0-9]+[a-z]? \|'`;
 el 417 que decía aquí antes no cuadraba con el fichero y era un número
 recordado, no medido): A–Q, las regresiones (R) de fallos que ya
 existieron y se corrigieron, la tanda visual (S) de la ronda del constructor y
@@ -34,7 +34,7 @@ atributo con su techo (Y), quién respondió (Z), el correo de invitación (AA),
 el listado paginado del panel (AB), la galería del modal de nuevo formulario
 (AC), la consola de administración (AD), el recordatorio por correo (AE), la
 marca de la instancia (AF), el correo (SMTP) de la instancia (AG) y la identidad
-operativa de la instancia (AH).
+operativa de la instancia (AH), el anti-bot (AI) y el instalador y actualizador web (AJ).
 
 **Estado inicial:** todos en blanco. Una prueba pasa si está `OK` o `N/A`.
 Cualquier `FALLA` es un hallazgo; anota el `#` en el issue.
@@ -1046,16 +1046,18 @@ anti-bot encendido **no se sirven** (403).
 | AI11 | Un usuario sin `admin.access` intenta el POST de Turnstile | 403 y no se guarda nada | A | |
 | AI12 | Todo lo anterior **sin JavaScript** | Guardar funciona por POST nativo (PRG) | A | |
 
-## Bloque AJ — Instalador guiado web (AG11)
+## Bloque AJ — Instalador y actualizador web (AG11)
 
 Asistente en `/install.php` (entrypoint propio, fuera del router). Crea la base,
-aplica el esquema, crea el primer admin y escribe el `.env`. Hacer estas pruebas
-**sobre una base descartable** (`DB_NAME` distinto), no sobre una instalación viva.
+aplica el esquema, crea el primer admin y escribe el `.env`. Después, `/update.php`
+detecta código/migraciones pendientes y las aplica con copia de seguridad opcional.
+Hacer estas pruebas **sobre una base descartable** (`DB_NAME` distinto), no sobre
+una instalación viva.
 
 | ID | Prueba | Resultado esperado | Tipo | Notas |
 |---|---|---|---|---|
 | AJ1 | Abre `/install.php` en una instalación ya hecha | Página «Ya está instalado» con 403; el asistente no se abre | A | |
-| AJ2 | Abre `/install.php` con `?force` en una instalación hecha | Vuelve a mostrar el asistente | A | solo para reinstalar |
+| AJ2 | Abre `/install.php?force&paso=base` en una instalación hecha | 403: el bypass `?force` ya no existe | A | |
 | AJ3 | Paso «Requisitos» con todo correcto | Lista verde (PHP, extensiones, permisos) y botón «Continuar» | A | |
 | AJ4 | Quita permiso de escritura a `storage/uploads` y recarga | Requisito en rojo y «Continuar» bloqueado | A | |
 | AJ5 | Rellena host/base/usuario/clave válidos y continúa | Crea la base, aplica el esquema y pasa al paso «Administrador» | A | |
@@ -1067,10 +1069,14 @@ aplica el esquema, crea el primer admin y escribe el `.env`. Hacer estas pruebas
 | AJ11 | Entra con el email y la contraseña elegidos | Inicia sesión y llega al dashboard con rol `admin` | A | |
 | AJ12 | Inspecciona `app_settings` y `users` | Rol `admin` insertado; el usuario nuevo tiene ese rol | M | |
 | AJ13 | Mira el `.env` tras instalar | Trae `DB_*`, `APP_URL` y una `APP_KEY` nueva; permisos `0600` | M | |
-| AJ14 | Inspecciona `storage/installed.lock` | Existe, con fecha y email del admin; **sin** contraseñas | M | |
+| AJ14 | Inspecciona `storage/installed.lock` | Existe, con fecha, email, `app_version` y `schema_version`; **sin** contraseñas | M | |
 | AJ15 | Reabre `/install.php` tras terminar | 403 «Ya está instalado» (el paso AJ1 se cumple de nuevo) | A | |
-| AJ16 | Repite la instalación teniendo ya `APP_KEY` en el `.env` | La `APP_KEY` **no** se sobrescribe | M | |
-| AJ17 | Intenta el POST del instalador sin token CSRF | Rechazado (400) y sin efectos | A | |
+| AJ16 | Deja una migración pendiente y abre `/update.php` como admin del sistema | Lista la migración y trae el backup **marcado** por defecto | A | |
+| AJ17 | Actualiza con backup | Migra, registra versión/esquema, deja un `.sql` `0600` y no toca `installed_at` | A | |
+| AJ18 | Recarga `/update.php` tras actualizar | «La aplicación y la base de datos están al día» y sin botón | A | |
+| AJ19 | Entra a `/update.php` con un usuario que no es `admin` del sistema | 403 «Acceso reservado» | A | |
+| AJ20 | Abre `/update.php` sin sesión | Redirige a `/login` | A | |
+| AJ21 | Activa `storage/maintenance.lock` y pide `/` | 503 con «Actualización en curso» y `Retry-After: 120` | A | |
 
 ## Cuando encuentres un fallo
 

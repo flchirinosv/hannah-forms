@@ -2,6 +2,42 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/../config/autoload.php';
+
+$raiz = dirname(__DIR__);
+
+// El modo mantenimiento se comprueba ANTES del bootstrap: durante una migración
+// la base puede estar a medio camino y `config/bootstrap.php` mataría el proceso
+// al no poder conectar. El lock vive en disco justo por eso.
+if (is_file($raiz . '/.env')) {
+    \App\Core\Env::load($raiz . '/.env');
+}
+
+$mantenimiento = \App\Core\Maintenance::activo();
+if ($mantenimiento !== null) {
+    $appMantenimiento = \App\Core\Config::get('app', []);
+
+    http_response_code(503);
+    header('Retry-After: 120');
+    header('X-Content-Type-Options: nosniff');
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+    $frameMantenimiento = (string) ($appMantenimiento['frame_options'] ?? 'DENY');
+    if ($frameMantenimiento !== '') {
+        header('X-Frame-Options: ' . $frameMantenimiento);
+    }
+
+    $cspMantenimiento = (string) ($appMantenimiento['csp_policy'] ?? '');
+    if ($cspMantenimiento !== '') {
+        header('Content-Security-Policy: ' . $cspMantenimiento);
+    }
+
+    \App\Core\View::render('update/maintenance', [
+        'motivo' => $mantenimiento['motivo'],
+        'volver' => '/',
+    ], 'update');
+    exit;
+}
+
 require_once __DIR__ . '/../config/bootstrap.php';
 
 use App\Core\Router;

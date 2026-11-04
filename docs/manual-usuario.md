@@ -64,7 +64,7 @@ abre **`/install.php`** en el navegador. El asistente:
 
 Al terminar te manda a `/login`. A partir de ahí el instalador queda bloqueado
 (403 «Ya está instalado»): para reabrirlo habría que borrar `storage/installed.lock`
-(o añadir `?force` a la URL). **La `APP_KEY` que ya exista nunca se sobrescribe**
+a mano. **La `APP_KEY` que ya exista nunca se sobrescribe**
 —perderla dejaría ilegibles los secretos guardados en la BD—. El usuario de la
 base necesita permiso para **crear la base y las tablas**; si tu proveedor no lo
 da, usa la instalación por terminal de §3.1.
@@ -99,6 +99,27 @@ usuarios ni contraseñas — un hash de ejemplo en el repositorio es una
 contraseña conocida aunque esté detrás de una confirmación.
 
 ### 3.2 Actualizar una instalación que ya tiene datos
+
+El despliegue del **código** sigue siendo tuyo: sube los ficheros con git o SFTP.
+Después, si hay migraciones pendientes, puedes aplicarlas desde el navegador:
+
+1. entra como **administrador del sistema** y abre **`/update.php`**;
+2. la pantalla compara `VERSION` con `storage/installed.lock` y enseña las
+   migraciones pendientes (o los bloqueos, si el código desplegado no corresponde);
+3. deja marcada **«Realizar copia de seguridad de la base de datos»** y pulsa
+   «Actualizar ahora».
+
+La copia se guarda en `storage/backups/` con permisos `0600` y **no incluye el
+`.env`**: guarda también ese fichero, porque sin `APP_KEY` los secretos cifrados
+de la base (por ejemplo la contraseña del SMTP) no se pueden leer. Si el backup
+falla, el actualizador **no migra** y vuelve a ofrecer el reintento. Si prefieres
+no hacer copia, puedes desmarcarla, pero se avisa de que no habrá vuelta atrás.
+
+Mientras migra, la app responde `503` con `Retry-After: 120`; el aviso del panel
+solo lo ve el rol `admin` del sistema. Nunca se ejecutan `schema.sql` ni
+`seed.sql` en una actualización: esos dos son de una instalación nueva.
+
+El equivalente por terminal, para servidores sin acceso al panel:
 
 ```bash
 php database/migrate.php --status   # qué falta

@@ -252,3 +252,58 @@ Cierre de T8/T23/D10/U6:
 
 Verificado con la suite completa (**1391 tests, 0 fallidos**) y el arnés JS
 (**116 casos**), además de los bloques de navegador T, D y U.
+
+## Actualizador web y retirada de `?force` (2026-11-03)
+
+El código se sigue desplegando por git/SFTP, pero aplicar migraciones ya no exige
+SSH ni recordar el orden de los scripts. `VERSION` (raíz) declara el código
+desplegado y `storage/installed.lock` guarda lo instalado (`app_version`,
+`schema_version`, `installed_at`, `updated_at`, `admin_email`, `php_version`);
+`App\Core\Version` normaliza la comparación y `InstallGuard` lee/escribe el lock de
+forma atómica. Un lock anterior a este cambio (sin versiones) es **legacy**: si no
+hay migraciones pendientes se puede regularizar sin tocar datos.
+
+- **`/update.php` es un entrypoint propio, como el instalador**: no carga
+  `config/bootstrap.php` (la BD puede estar a medio migrar) ni usa `Auth::user()`.
+  La autorización es una consulta mínima por `users.id`, `users.is_active` y
+  `roles.name = 'admin'`: solo el **rol `admin` del sistema**, no `admin.access`.
+  La sesión se abre con `SessionSettings` (nombre, duración y flags que se editan
+  desde el panel), no con el `.env` crudo: con un nombre de cookie personalizado,
+  arrancar con el default dejaría al admin fuera de su propia pantalla. Si la BD
+  todavía no responde, se cae al default y solo se pinta mantenimiento/error. El
+  layout es propio (`views/layouts/update.php`) y el aviso del panel solo se pinta
+  para ese rol, dentro de un `try/catch`.
+- **Solo migraciones, nunca `schema.sql`/`seed.sql`**. `App\Services\MigrationRunner`
+  es ahora el único aplicador, compartido con `Installer` y `database/migrate.php`:
+  registra cada fichero **después** de ejecutarlo y no envuelve DDL en una
+  transacción. Una migración fallida no escribe el lock, así que se puede corregir
+  y reintentar.
+- **El backup es la primera decisión de la pantalla, marcado por defecto**.
+  `App\Services\DatabaseBackup` busca `mysqldump` o `mariadb-dump`, pasa las
+  credenciales por un fichero temporal `0600` + `--defaults-extra-file` (nunca por
+  la línea de comandos), escribe directo en `storage/backups/`, fuerza `0600` y
+  borra el `.sql` parcial si falla. Un backup fallido **no migra ni actualiza el
+  lock**; el error vuelve a la pantalla con el botón de reintento. Si no hay
+  binario, el checkbox se deshabilita y se dice que se puede continuar sin copia.
+- **La actualización se protege por dentro y por fuera**: `Maintenance` escribe
+  `storage/maintenance.lock` (TTL 900 s, liberado en `finally` y en un
+  `register_shutdown_function` para los fatales) y `public/index.php` lo mira
+  **antes** del bootstrap para responder `503` + `Retry-After: 120`. `Updater`
+  toma `storage/update.lock` con `flock` (`0600`) para que dos pestañas no migren a
+  la vez. El lock de versión se escribe **al final**, conservando `installed_at` y
+  `admin_email`.
+- **Los bloqueos son explícitos**: código más antiguo que la base, migraciones
+  aplicadas que este código ya no tiene, `VERSION` ausente/ inválida, lock
+  ilegible o esquema más nuevo que el desplegado. La pantalla dice qué desplegar en
+  vez de intentar adivinar.
+- **`?force` se retiró del instalador**: una instalación marcada responde 403 en
+  `/install.php` salvo el paso final `?paso=listo`; reinstalar exige borrar
+  `storage/installed.lock` a mano. Un parámetro público que reabre el asistente es
+  una vía para pisar una instalación viva.
+
+Tests: `VersionTest`, `InstallGuardTest` (versiones y lock ilegible),
+`MigrationRunnerTest`, `DatabaseBackupTest`, `MaintenanceTest`, `UpdaterTest`
+(legacy, bloqueos, backup fallido, locks) y `UpdatePageTest` (vista, `?force`
+retirado y auth break-glass). `tests/browser/block_aj.py` instala, simula una
+migración pendiente, actualiza con backup, comprueba el lock y cubre no-admin y
+mantenimiento. Suite completa: **1426 tests, 0 fallidos**.

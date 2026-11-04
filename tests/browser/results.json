@@ -3097,91 +3097,111 @@
  "AJ1": {
   "status": "OK",
   "detail": "403",
-  "at": "2026-11-01 23:12:50"
+  "at": "2026-11-03 21:42:19"
  },
  "AJ2": {
   "status": "OK",
-  "detail": "200",
-  "at": "2026-11-01 23:12:50"
+  "detail": "403",
+  "at": "2026-11-03 21:42:19"
  },
  "AJ3": {
   "status": "OK",
   "detail": "200",
-  "at": "2026-11-01 23:12:46"
+  "at": "2026-11-03 21:42:11"
  },
  "AJ4": {
   "status": "OK",
   "detail": "200",
-  "at": "2026-11-01 23:12:46"
+  "at": "2026-11-03 21:42:11"
  },
  "AJ5": {
   "status": "OK",
-  "detail": "200 http://127.0.0.1:38617/install.php?paso=admin",
-  "at": "2026-11-01 23:12:48"
+  "detail": "200 http://127.0.0.1:33363/install.php?paso=admin",
+  "at": "2026-11-03 21:42:15"
  },
  "AJ6": {
   "status": "OK",
   "detail": "200",
-  "at": "2026-11-01 23:12:46"
+  "at": "2026-11-03 21:42:11"
  },
  "AJ7": {
   "status": "OK",
   "detail": "200",
-  "at": "2026-11-01 23:12:46"
+  "at": "2026-11-03 21:42:11"
  },
  "AJ8": {
   "status": "OK",
   "detail": "200",
-  "at": "2026-11-01 23:12:48"
+  "at": "2026-11-03 21:42:15"
  },
  "AJ9": {
   "status": "OK",
   "detail": "200/200",
-  "at": "2026-11-01 23:12:48"
+  "at": "2026-11-03 21:42:15"
  },
  "AJ10": {
   "status": "OK",
-  "detail": "200 http://127.0.0.1:38617/install.php?paso=listo",
-  "at": "2026-11-01 23:12:49"
+  "detail": "200 http://127.0.0.1:33363/install.php?paso=listo",
+  "at": "2026-11-03 21:42:16"
  },
  "AJ11": {
   "status": "OK",
-  "detail": "200 http://127.0.0.1:38617/dashboard role=1/1",
-  "at": "2026-11-01 23:12:50"
+  "detail": "200 http://127.0.0.1:33363/dashboard role=1/1",
+  "at": "2026-11-03 21:42:18"
  },
  "AJ12": {
   "status": "OK",
   "detail": "admin y app_settings",
-  "at": "2026-11-01 23:12:50"
+  "at": "2026-11-03 21:42:19"
  },
  "AJ13": {
   "status": "OK",
   "detail": "mode=0o600 key=44",
-  "at": "2026-11-01 23:12:50"
+  "at": "2026-11-03 21:42:19"
  },
  "AJ14": {
   "status": "OK",
-  "detail": "{'installed_at': '2026-11-02T03:12:49+00:00', 'admin_email': 'aj-admin@test.local', 'php_version': '8.4.27'}",
-  "at": "2026-11-01 23:12:50"
+  "detail": "{'installed_at': '2026-11-04T01:42:16+00:00', 'updated_at': '2026-11-04T01:42:16+00:00', 'admin_email': 'aj-admin@test.local', 'php_version': '8.4.27', 'app_version': '1.0.0', 'schema_version': '0022_form_reviews.php'}",
+  "at": "2026-11-03 21:42:19"
  },
  "AJ15": {
   "status": "OK",
   "detail": "403",
-  "at": "2026-11-01 23:12:53"
+  "at": "2026-11-03 21:42:24"
  },
  "AJ16": {
   "status": "OK",
-  "detail": "key_igual=True",
-  "at": "2026-11-01 23:12:52"
+  "detail": "200",
+  "at": "2026-11-03 21:42:19"
  },
  "AJ17": {
   "status": "OK",
-  "detail": "400",
-  "at": "2026-11-01 23:12:52"
+  "detail": "200 http://127.0.0.1:33363/update.php lock=9999_aj_update.php backups=1",
+  "at": "2026-11-03 21:42:20"
  },
  "T7b": {
   "status": "OK",
   "detail": "navs=[] {'badge': 'Publicado', 'share': 'Abrir en nueva pestaña\\nEste enlace apunta a una dirección local, así que el QR y el enlace solo abren en esta red. Si la app se sirve en otro dominio, define APP_PUBLIC_URL en el .env.\\n\\nEl embed está desactivado. Actívalo en la Configuración del constructor para obtener el código iframe.', 'qr': True}",
   "at": "2026-11-01 08:00:33"
+ },
+ "AJ18": {
+  "status": "OK",
+  "detail": "200",
+  "at": "2026-11-03 21:42:21"
+ },
+ "AJ19": {
+  "status": "OK",
+  "detail": "403",
+  "at": "2026-11-03 21:42:24"
+ },
+ "AJ20": {
+  "status": "OK",
+  "detail": "200 http://127.0.0.1:33363/login",
+  "at": "2026-11-03 21:42:24"
+ },
+ "AJ21": {
+  "status": "OK",
+  "detail": "503 retry=120",
+  "at": "2026-11-03 21:42:24"
  }
 }

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Bloque AJ: instalador web guiado, sobre una copia y bases descartables."""
 
-import json, os, re, shutil, socket, subprocess, sys, time, urllib.request
+import json, os, re, shutil, socket, subprocess, sys, time, urllib.error, urllib.request
 from pathlib import Path
 sys.path.insert(0, "tests/browser")
 import vf
@@ -61,7 +61,10 @@ old_base = vf.BASE
 
 try:
     # Copia de trabajo aislada, servida por un segundo PHP como `nobody`.
-    shutil.copytree(ROOT, TMP, ignore=shutil.ignore_patterns(".git", ".opencode", "tests", "freddy", "freddy.zip", "pub.jar", "installed.lock"))
+    shutil.copytree(ROOT, TMP, ignore=shutil.ignore_patterns(
+        ".git", ".opencode", "tests", "freddy", "freddy.zip", "pub.jar",
+        "installed.lock", "update.lock", "maintenance.lock", "backups",
+    ))
     for name in [DB1, DB2]:
         grant(name)
     envtxt = "\n".join([
@@ -200,46 +203,96 @@ try:
             and f"APP_URL={URL}" in env and mkey is not None and len(mkey.group(1).strip()) >= 32
             and mode == 0o600, f"mode={oct(mode)} key={len(mkey.group(1)) if mkey else 0}")
 
-    # AJ14 — lock con fecha/email, sin contraseña.
-    lock = json.loads((TMP / "storage" / "installed.lock").read_text())
+    # AJ14 — lock con fecha/email, versiones y sin contraseña.
+    lockpath = TMP / "storage" / "installed.lock"
+    lock = json.loads(lockpath.read_text())
+    version = (TMP / "VERSION").read_text().strip()
     R.check("AJ14", "installed_at" in lock and lock.get("admin_email") == ADMIN[1]
-            and ADMIN[2] not in (TMP / "storage" / "installed.lock").read_text(),
+            and lock.get("app_version") == version
+            and bool(lock.get("schema_version"))
+            and ADMIN[2] not in lockpath.read_text(),
             str(lock))
 
     # AJ1 / AJ15 — instalador cerrado (403).
     s1, b1, _ = h.get("/install.php")
     R.check("AJ1", s1 == 403 and "Ya está instalado" in b1, f"{s1}")
 
-    # AJ2 — con force vuelve el asistente.
-    s2, b2, _ = h.get("/install.php?force")
-    R.check("AJ2", s2 == 200 and "Requisitos del servidor" in b2, f"{s2}")
+    # AJ2 — el bypass `?force` ya no reabre el asistente.
+    s2, b2, _ = h.get("/install.php?force&paso=base")
+    R.check("AJ2", s2 == 403 and "Ya está instalado" in b2,
+            f"{s2}")
 
-    # AJ16 — reinstall con APP_KEY existente: no se sobrescribe.
-    key_before = mkey.group(1).strip()
-    g16, h16, _ = h.get("/install.php?force&paso=base")
-    p16, b16, u16 = h.req("POST", "/install.php?force&paso=base", {
-        "_token": token(h16), "db_host": "127.0.0.1", "db_port": "3306", "db_name": DB2,
-        "db_user": "mariadb", "db_password": PASS_DB,
-    })
-    g16b, h16b, _ = h.get("/install.php?force&paso=admin")
-    p16b, b16b, u16b = h.req("POST", "/install.php?force&paso=admin", {
-        "_token": token(h16b), "admin_name": BASE2[0], "admin_email": BASE2[1],
-        "admin_password": BASE2[2], "admin_password_confirm": BASE2[2], "app_url": URL,
-    })
-    key_after = re.search(r"^APP_KEY=(.+)$", envpath.read_text(), re.M).group(1).strip()
-    R.check("AJ16", p16 == 200 and p16b == 200 and key_after == key_before
-            and db1(f"SELECT COUNT(*) FROM users WHERE email='{BASE2[1]}'", DB2)[0] == "1",
-            f"key_igual={key_after == key_before}")
+    # AJ16 — la actualización pendiente se anuncia y ofrece backup marcado.
+    mig = TMP / "database" / "migrations" / "9999_aj_update.php"
+    mig.write_text(
+        "<?php\n\nreturn static function (\\App\\Core\\Database $db): void {\n"
+        "    $db->query('CREATE TABLE IF NOT EXISTS `_aj_update_marker` (id INT PRIMARY KEY)');\n"
+        "};\n"
+    )
+    lock["app_version"] = "0.9.0"
+    lockpath.write_text(json.dumps(lock, indent=2))
 
-    # AJ17 — POST sin token: 400 y sin efectos.
-    s17, b17, _ = h.req("POST", "/install.php?force&paso=base", {
-        "db_host": "127.0.0.1", "db_port": "3306", "db_name": "vf_aj_nocsrf_" + slug,
-        "db_user": "mariadb", "db_password": PASS_DB,
-    })
-    R.check("AJ17", s17 == 400 and "Token de seguridad inválido" in b17
-            and not db_exists("vf_aj_nocsrf_" + slug), f"{s17}")
+    su, hu, _ = h11.get("/update.php")
+    R.check("AJ16", su == 200 and "9999_aj_update.php" in hu
+            and 'name="backup"' in hu and "checked" in hu
+            and "Actualizar ahora" in hu, f"{su}")
 
-    # AJ15 se repite al final, tras la reinstalación.
+    # AJ17 — actualiza con backup: migra, registra versión y deja el dump.
+    tok = token(hu)
+    pu, bu, uu = h11.req("POST", "/update.php", {"_token": tok, "backup": "1"})
+    lock_after = json.loads(lockpath.read_text())
+    backups = sorted((TMP / "storage" / "backups").glob("*.sql"))
+    R.check("AJ17", pu == 200 and "Actualización completada" in bu
+            and "Copia de seguridad:" in bu
+            and db1("SHOW TABLES LIKE '_aj_update_marker'", DB1) is not None
+            and db1("SELECT COUNT(*) FROM migrations WHERE name='9999_aj_update.php'", DB1)[0] == "1"
+            and lock_after.get("app_version") == version
+            and lock_after.get("schema_version") == "9999_aj_update.php"
+            and lock_after.get("installed_at") == lock.get("installed_at")
+            and len(backups) == 1 and (backups[0].stat().st_mode & 0o777) == 0o600
+            and backups[0].stat().st_size > 0,
+            f"{pu} {uu} lock={lock_after.get('schema_version')} backups={len(backups)}")
+
+    # AJ18 — tras actualizar, la pantalla dice que está al día.
+    sd, bd, _ = h11.get("/update.php")
+    R.check("AJ18", sd == 200 and "al día" in bd and "Actualizar ahora" not in bd, f"{sd}")
+
+    # AJ19 — un usuario que no es admin del sistema no entra al actualizador.
+    uid = db1(f"SELECT id FROM users WHERE email='{ADMIN[1]}'", DB1)[0]
+    rid_user = db1("SELECT id FROM roles WHERE name='user'", DB1)[0]
+    hash_user = subprocess.run(
+        ["php", "-r", 'echo password_hash("UserPassword123!", PASSWORD_DEFAULT);'],
+        capture_output=True, text=True, check=True
+    ).stdout.strip()
+    db1(
+        f"INSERT INTO users (name, email, password_hash, role_id, is_active) "
+        f"VALUES ('Usuario AJ', 'aj-user-{slug}@test.local', '{hash_user}', {rid_user}, 1)",
+        DB1,
+    )
+    hu_user = vf.Http(f"aj-user-{slug}@test.local", "UserPassword123!")
+    su2, bu2, _ = hu_user.get("/update.php")
+    R.check("AJ19", su2 == 403 and "Acceso reservado" in bu2, f"{su2}")
+
+    # AJ20 — sin sesión, el actualizador manda al login.
+    s20, b20, u20 = h.get("/update.php")
+    R.check("AJ20", s20 == 200 and "/login" in u20, f"{s20} {u20}")
+
+    # AJ21 — el modo mantenimiento corta la app con 503 y Retry-After.
+    mp = TMP / "storage" / "maintenance.lock"
+    mp.write_text(json.dumps({"expira": int(time.time()) + 300, "motivo": "Prueba AJ"}))
+    try:
+        req = urllib.request.Request(URL + "/")
+        try:
+            resp = urllib.request.urlopen(req, timeout=10)
+            code, body, retry = resp.status, resp.read().decode(), resp.headers.get("Retry-After")
+        except urllib.error.HTTPError as e:
+            code, body, retry = e.code, e.read().decode(), e.headers.get("Retry-After")
+        R.check("AJ21", code == 503 and "Actualización en curso" in body
+                and "Prueba AJ" in body and retry == "120", f"{code} retry={retry}")
+    finally:
+        mp.unlink(missing_ok=True)
+
+    # AJ15 se repite al final, tras la actualización.
     s15, b15, _ = h.get("/install.php")
     R.check("AJ15", s15 == 403 and "Ya está instalado" in b15, f"{s15}")
 finally:

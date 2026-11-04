@@ -106,7 +106,7 @@ final class Installer
         $seed = $this->sqlSinUseDesde($raiz . '/database/seed.sql');
         $pdo->exec($seed);
 
-        $this->aplicarMigraciones($pdo, $raiz . '/database/migrations');
+        $this->aplicarMigraciones($raiz . '/database/migrations');
     }
 
     /**
@@ -151,6 +151,17 @@ final class Installer
     public function config(): array
     {
         return $this->db;
+    }
+
+    /**
+     * Nombre del último fichero de migración del repositorio. Es la versión de
+     * esquema que queda registrada en el lock tras una instalación correcta.
+     * El llamador debe usarlo **después** de que `aplicarEsquema()` haya
+     * terminado sin error.
+     */
+    public static function versionEsquema(string $raiz): ?string
+    {
+        return MigrationRunner::ultima($raiz . '/database/migrations');
     }
 
     private function conectarSinBase(): PDO
@@ -224,54 +235,17 @@ final class Installer
     }
 
     /**
-     * Aplica las migraciones pendientes. Reutiliza la lógica de
-     * `database/migrate.php` (closure idempotente, sin transacción por el DDL
-     * implícito, registro en `migrations` solo tras éxito).
+     * Aplica las migraciones pendientes con el runner compartido. El singleton
+     * `Database` ya apunta a la base (lo fijó `crearAdmin`) o se fija aquí si se
+     * llamó `aplicarEsquema()` solo; las migraciones reciben un `Database`.
      */
-    private function aplicarMigraciones(PDO $pdo, string $dir): void
+    private function aplicarMigraciones(string $dir): void
     {
         if (!is_dir($dir)) {
             return;
         }
 
-        $pdo->exec(
-            'CREATE TABLE IF NOT EXISTS migrations (
-                id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-                name        VARCHAR(190) NOT NULL UNIQUE,
-                applied_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-            ) ENGINE=InnoDB'
-        );
-
-        $files = glob($dir . '/*.php') ?: [];
-        sort($files);
-
-        $aplicadas = [];
-        foreach ($pdo->query('SELECT name FROM migrations')->fetchAll(PDO::FETCH_ASSOC) as $row) {
-            $aplicadas[(string) $row['name']] = true;
-        }
-
-        // El singleton `Database` ya apunta a la base (lo fijó `crearAdmin`), pero
-        // aquí puede no estarlo todavía si se llama `aplicarEsquema` solo; las
-        // migraciones reciben un `Database`, así que garantizamos el singleton.
         $db = Database::getInstance($this->config());
-
-        foreach ($files as $file) {
-            $name = basename($file);
-            if (isset($aplicadas[$name])) {
-                continue;
-            }
-
-            $migration = require $file;
-            if (!is_callable($migration)) {
-                throw new \RuntimeException("La migración $name no devuelve un closure ejecutable.");
-            }
-
-            try {
-                $migration($db);
-                $db->execute('INSERT INTO migrations (name) VALUES (:name)', ['name' => $name]);
-            } catch (\Throwable $e) {
-                throw new \RuntimeException("Falló la migración $name: " . $e->getMessage());
-            }
-        }
+        (new MigrationRunner($db, $dir))->ejecutar();
     }
 }
