@@ -82,13 +82,13 @@ class AdminController
     }
 
     /**
-     * GET /admin/settings — ajustes de la INSTANCIA (registro y revisión).
+     * GET /admin/settings — resumen de los ajustes de la INSTANCIA.
      *
      * Son de la instalación, no de la cuenta de nadie, así que viven en su
      * propia pantalla y con su propio permiso (`admin.access`): quien la gestiona
-     * los cambia, pero no necesita poder tocar la cuenta de nadie. Antes iban
-     * apilados en una columna de `/admin`, donde competían en altura con el
-     * listado de usuarios sin ser de esa pantalla.
+     * los cambia, pero no necesita poder tocar la cuenta de nadie. Las secciones
+     * tienen su propia URL y su propia vista; el resumen es el índice que las
+     * explica y enlaza.
      */
     public function settings(): void
     {
@@ -97,9 +97,107 @@ class AdminController
             return;
         }
 
+        View::render('admin/settings', $this->settingsData());
+    }
+
+    public function settingsRegistration(): void
+    {
+        $this->renderSettingsSection('registration');
+    }
+
+    public function settingsReview(): void
+    {
+        $this->renderSettingsSection('review');
+    }
+
+    public function settingsInstance(): void
+    {
+        $this->renderSettingsSection('instance');
+    }
+
+    public function settingsBrand(): void
+    {
+        $this->renderSettingsSection('brand');
+    }
+
+    public function settingsMail(): void
+    {
+        $this->renderSettingsSection('mail');
+    }
+
+    public function settingsDashboardLimits(): void
+    {
+        $this->renderSettingsSection('dashboard_limits');
+    }
+
+    public function settingsUploads(): void
+    {
+        $this->renderSettingsSection('uploads');
+    }
+
+    public function settingsTurnstile(): void
+    {
+        $this->renderSettingsSection('turnstile');
+    }
+
+    public function settingsSession(): void
+    {
+        $this->renderSettingsSection('session');
+    }
+
+    public function settingsNetwork(): void
+    {
+        $this->renderSettingsSection('network');
+    }
+
+    public function settingsWebhook(): void
+    {
+        $this->renderSettingsSection('webhook');
+    }
+
+    /**
+     * GET /admin/health — diagnóstico de la instancia.
+     *
+     * No es una sección de ajustes: no guarda nada. Se sirve aparte para que su
+     * URL diga lo que es y para que el diagnóstico no dependa de que una vista
+     * de formulario cargue datos que no necesita.
+     */
+    public function health(): void
+    {
+        if (!Auth::can('admin.access')) {
+            Response::forbidden();
+            return;
+        }
+
+        View::render('admin/health', [
+            'health' => \App\Services\SiteHealth::check(dirname(__DIR__, 2)),
+        ]);
+    }
+
+    private function renderSettingsSection(string $section): void
+    {
+        if (!Auth::can('admin.access')) {
+            Response::forbidden();
+            return;
+        }
+
+        $view = 'admin/settings/' . $section;
+        View::render($view, $this->settingsData());
+    }
+
+    /**
+     * Datos compartidos por el resumen y las secciones. Cada vista pinta lo
+     * suyo; tenerlos en un solo sitio evita que una sección se quede sin el
+     * dato que otra ya carga.
+     *
+     * @return array<string, mixed>
+     */
+    private function settingsData(): array
+    {
         $mail = MailSettings::all();
         $instance = InstanceSettings::all();
-        View::render('admin/settings', [
+
+        return [
             'registrationEnabled' => AuthController::registrationEnabled(),
             'reviewRequired'      => ReviewPolicy::policyOn(),
             'reviewNotifyEmail'   => ReviewPolicy::notifyEmail(),
@@ -142,7 +240,7 @@ class AdminController
             'networkSettings'     => NetworkSettings::all(),
             'webhookSettings'     => WebhookSettings::all(),
             'csrf'                => Csrf::token(),
-        ]);
+        ];
     }
 
     /**
@@ -215,7 +313,7 @@ class AdminController
      *
      * A diferencia del registro público, este POST es NATIVO (no fetch): la
      * pantalla no repinta ningún hueco, así que se responde con el PRG de
-     * siempre (`flash` + redirect a `/admin/settings`, que es donde se edita)
+     * siempre (`flash` + redirect a `/admin/settings/review`, que es donde se edita)
      * y el camino sin JavaScript es exactamente el mismo. Un fetch aquí solo
      * añadiría una ruta paralela.
      *
@@ -231,7 +329,7 @@ class AdminController
         }
         if (!Csrf::verifyRequest()) {
             Session::flash('error', 'Token de seguridad inválido.');
-            Response::redirect('/admin/settings');
+            Response::redirect('/admin/settings/review');
             return;
         }
 
@@ -246,7 +344,7 @@ class AdminController
 
         if (!$ok) {
             Session::flash('error', 'No se pudo guardar el ajuste. ¿Falta ejecutar las migraciones?');
-            Response::redirect('/admin/settings');
+            Response::redirect('/admin/settings/review');
             return;
         }
 
@@ -264,7 +362,7 @@ class AdminController
             ? 'Revisión activada: los formularios pasan por la bandeja antes de publicarse.'
             : 'Revisión desactivada: cada quien publica su formulario sin revisión.');
 
-        Response::redirect('/admin/settings');
+        Response::redirect('/admin/settings/review');
     }
 
     // ------------------------------------------------------------------
@@ -293,7 +391,7 @@ class AdminController
         }
         if (!Csrf::verifyRequest()) {
             Session::flash('error', 'Token de seguridad inválido.');
-            Response::redirect('/admin/settings');
+            Response::redirect('/admin/settings/brand');
             return;
         }
 
@@ -302,7 +400,7 @@ class AdminController
 
         if (mb_strlen($name) > 100) {
             Session::flash('error', 'El nombre de la instancia no puede superar los 100 caracteres.');
-            Response::redirect('/admin/settings');
+            Response::redirect('/admin/settings/brand');
             return;
         }
 
@@ -312,7 +410,7 @@ class AdminController
         // de `Contrast`, los mismos que usan `Brand` y `FormSettings`.
         if ($color !== '' && !Contrast::isHex($color)) {
             Session::flash('error', 'El color primario debe ser un valor hex como #5b5bd6.');
-            Response::redirect('/admin/settings');
+            Response::redirect('/admin/settings/brand');
             return;
         }
 
@@ -330,7 +428,7 @@ class AdminController
             $v = trim((string) Request::post($key, ''));
             if ($v !== '' && !Contrast::isHex($v)) {
                 Session::flash('error', $label . ' debe ser un valor hex como #5b5bd6, o vacío para el automático.');
-                Response::redirect('/admin/settings');
+                Response::redirect('/admin/settings/brand');
                 return;
             }
             $values[$key] = $v === '' ? null : Contrast::normalizeHex($v);
@@ -347,13 +445,13 @@ class AdminController
 
         if (!$ok) {
             Session::flash('error', 'No se pudo guardar la marca. ¿Falta ejecutar las migraciones?');
-            Response::redirect('/admin/settings');
+            Response::redirect('/admin/settings/brand');
             return;
         }
 
         SecurityLog::record('instance.brand_update', 'marca de la instancia actualizada desde el panel');
         Session::flash('success', 'Marca actualizada.');
-        Response::redirect('/admin/settings');
+        Response::redirect('/admin/settings/brand');
     }
 
     /**
@@ -373,7 +471,7 @@ class AdminController
         }
         if (!Csrf::verifyRequest()) {
             Session::flash('error', 'Token de seguridad inválido.');
-            Response::redirect('/admin/settings');
+            Response::redirect('/admin/settings/brand');
             return;
         }
 
@@ -385,20 +483,20 @@ class AdminController
         $file = $_FILES['brand_image'] ?? null;
         if (!is_array($file)) {
             Session::flash('error', 'No se recibió ninguna imagen.');
-            Response::redirect('/admin/settings');
+            Response::redirect('/admin/settings/brand');
             return;
         }
 
         $result = \App\Core\Brand::saveUpload($kind, $file);
         if (!$result['ok']) {
             Session::flash('error', (string) $result['error']);
-            Response::redirect('/admin/settings');
+            Response::redirect('/admin/settings/brand');
             return;
         }
 
         SecurityLog::record('instance.brand_update', $kind . ' de la instancia actualizado desde el panel');
         Session::flash('success', ucfirst($kind) . ' actualizado.');
-        Response::redirect('/admin/settings');
+        Response::redirect('/admin/settings/brand');
     }
 
     /**
@@ -413,7 +511,7 @@ class AdminController
         }
         if (!Csrf::verifyRequest()) {
             Session::flash('error', 'Token de seguridad inválido.');
-            Response::redirect('/admin/settings');
+            Response::redirect('/admin/settings/brand');
             return;
         }
 
@@ -426,7 +524,7 @@ class AdminController
 
         SecurityLog::record('instance.brand_update', $kind . ' de la instancia eliminado desde el panel');
         Session::flash('success', ucfirst($kind) . ' eliminado: se vuelve al icono por defecto.');
-        Response::redirect('/admin/settings');
+        Response::redirect('/admin/settings/brand');
     }
 
     // ------------------------------------------------------------------
@@ -449,7 +547,7 @@ class AdminController
         }
         if (!Csrf::verifyRequest()) {
             Session::flash('error', 'Token de seguridad inválido.');
-            Response::redirect('/admin/settings');
+            Response::redirect('/admin/settings/mail');
             return;
         }
 
@@ -467,13 +565,13 @@ class AdminController
 
         if (!$result['ok']) {
             Session::flash('error', (string) $result['error']);
-            Response::redirect('/admin/settings');
+            Response::redirect('/admin/settings/mail');
             return;
         }
 
         SecurityLog::record('instance.mail_update', 'configuración SMTP de la instancia actualizada desde el panel');
         Session::flash('success', 'Correo actualizado.');
-        Response::redirect('/admin/settings');
+        Response::redirect('/admin/settings/mail');
     }
 
     /**
@@ -494,7 +592,7 @@ class AdminController
         }
         if (!Csrf::verifyRequest()) {
             Session::flash('error', 'Token de seguridad inválido.');
-            Response::redirect('/admin/settings');
+            Response::redirect('/admin/settings/mail');
             return;
         }
 
@@ -505,13 +603,13 @@ class AdminController
         }
         if ($to === '' || filter_var($to, FILTER_VALIDATE_EMAIL) === false) {
             Session::flash('error', 'Escribe una dirección de destino válida para la prueba.');
-            Response::redirect('/admin/settings');
+            Response::redirect('/admin/settings/mail');
             return;
         }
 
         if (!Mailer::isConfigured()) {
             Session::flash('error', 'No hay SMTP configurado: rellena el servidor y guarda antes de probar.');
-            Response::redirect('/admin/settings');
+            Response::redirect('/admin/settings/mail');
             return;
         }
 
@@ -527,13 +625,13 @@ class AdminController
         } catch (\Throwable $e) {
             SecurityLog::record('instance.mail_test', 'prueba SMTP fallida: ' . $e->getMessage());
             Session::flash('error', 'No se pudo enviar la prueba: ' . $e->getMessage());
-            Response::redirect('/admin/settings');
+            Response::redirect('/admin/settings/mail');
             return;
         }
 
         SecurityLog::record('instance.mail_test', 'prueba SMTP enviada');
         Session::flash('success', 'Correo de prueba enviado a ' . $to . '.');
-        Response::redirect('/admin/settings');
+        Response::redirect('/admin/settings/mail');
     }
 
     // ------------------------------------------------------------------
@@ -560,7 +658,7 @@ class AdminController
         }
         if (!Csrf::verifyRequest()) {
             Session::flash('error', 'Token de seguridad inválido.');
-            Response::redirect('/admin/settings');
+            Response::redirect('/admin/settings/instance');
             return;
         }
 
@@ -572,13 +670,13 @@ class AdminController
 
         if (!$result['ok']) {
             Session::flash('error', (string) $result['error']);
-            Response::redirect('/admin/settings');
+            Response::redirect('/admin/settings/instance');
             return;
         }
 
         SecurityLog::record('instance.settings_update', 'identidad de la instancia (URL, zona horaria e idioma) actualizada desde el panel');
         Session::flash('success', 'Identidad de la instancia actualizada.');
-        Response::redirect('/admin/settings');
+        Response::redirect('/admin/settings/instance');
     }
 
     /**
@@ -603,7 +701,7 @@ class AdminController
         }
         if (!Csrf::verifyRequest()) {
             Session::flash('error', 'Token de seguridad inválido.');
-            Response::redirect('/admin/settings');
+            Response::redirect('/admin/settings/turnstile');
             return;
         }
 
@@ -615,13 +713,13 @@ class AdminController
 
         if (!$result['ok']) {
             Session::flash('error', (string) $result['error']);
-            Response::redirect('/admin/settings');
+            Response::redirect('/admin/settings/turnstile');
             return;
         }
 
         SecurityLog::record('instance.turnstile_update', 'claves de Cloudflare Turnstile de la instancia actualizadas desde el panel');
         Session::flash('success', 'Claves de Turnstile actualizadas.');
-        Response::redirect('/admin/settings');
+        Response::redirect('/admin/settings/turnstile');
     }
 
     /**
@@ -638,7 +736,7 @@ class AdminController
         }
         if (!Csrf::verifyRequest()) {
             Session::flash('error', 'Token de seguridad inválido.');
-            Response::redirect('/admin/settings');
+            Response::redirect('/admin/settings/uploads');
             return;
         }
 
@@ -649,13 +747,13 @@ class AdminController
 
         if (!$result['ok']) {
             Session::flash('error', (string) $result['error']);
-            Response::redirect('/admin/settings');
+            Response::redirect('/admin/settings/uploads');
             return;
         }
 
         SecurityLog::record('instance.uploads_update', 'límites de subida de la instancia actualizados desde el panel');
         Session::flash('success', 'Límites de subida actualizados.');
-        Response::redirect('/admin/settings');
+        Response::redirect('/admin/settings/uploads');
     }
 
     /**
@@ -671,7 +769,7 @@ class AdminController
         }
         if (!Csrf::verifyRequest()) {
             Session::flash('error', 'Token de seguridad inválido.');
-            Response::redirect('/admin/settings');
+            Response::redirect('/admin/settings/dashboard-limits');
             return;
         }
 
@@ -682,13 +780,13 @@ class AdminController
 
         if (!$result['ok']) {
             Session::flash('error', (string) $result['error']);
-            Response::redirect('/admin/settings');
+            Response::redirect('/admin/settings/dashboard-limits');
             return;
         }
 
         SecurityLog::record('instance.dashboard_limits_update', 'cupos del dashboard por usuario actualizados desde el panel');
         Session::flash('success', 'Cupos del dashboard actualizados.');
-        Response::redirect('/admin/settings');
+        Response::redirect('/admin/settings/dashboard-limits');
     }
 
     /**
@@ -704,7 +802,7 @@ class AdminController
         }
         if (!Csrf::verifyRequest()) {
             Session::flash('error', 'Token de seguridad inválido.');
-            Response::redirect('/admin/settings');
+            Response::redirect('/admin/settings/session');
             return;
         }
 
@@ -718,13 +816,13 @@ class AdminController
 
         if (!$result['ok']) {
             Session::flash('error', (string) $result['error']);
-            Response::redirect('/admin/settings');
+            Response::redirect('/admin/settings/session');
             return;
         }
 
         SecurityLog::record('instance.session_update', 'ajustes de sesión actualizados desde el panel');
         Session::flash('success', 'Ajustes de sesión actualizados.');
-        Response::redirect('/admin/settings');
+        Response::redirect('/admin/settings/session');
     }
 
     /**
@@ -740,7 +838,7 @@ class AdminController
         }
         if (!Csrf::verifyRequest()) {
             Session::flash('error', 'Token de seguridad inválido.');
-            Response::redirect('/admin/settings');
+            Response::redirect('/admin/settings/network');
             return;
         }
 
@@ -753,13 +851,13 @@ class AdminController
 
         if (!$result['ok']) {
             Session::flash('error', (string) $result['error']);
-            Response::redirect('/admin/settings');
+            Response::redirect('/admin/settings/network');
             return;
         }
 
         SecurityLog::record('instance.network_update', 'ajustes de red/cabeceras actualizados desde el panel');
         Session::flash('success', 'Ajustes de red actualizados.');
-        Response::redirect('/admin/settings');
+        Response::redirect('/admin/settings/network');
     }
 
     /**
@@ -775,7 +873,7 @@ class AdminController
         }
         if (!Csrf::verifyRequest()) {
             Session::flash('error', 'Token de seguridad inválido.');
-            Response::redirect('/admin/settings');
+            Response::redirect('/admin/settings/webhook');
             return;
         }
 
@@ -785,13 +883,13 @@ class AdminController
 
         if (!$result['ok']) {
             Session::flash('error', (string) $result['error']);
-            Response::redirect('/admin/settings');
+            Response::redirect('/admin/settings/webhook');
             return;
         }
 
         SecurityLog::record('instance.webhook_update', 'ajustes de webhook actualizados desde el panel');
         Session::flash('success', 'Ajustes de webhook actualizados.');
-        Response::redirect('/admin/settings');
+        Response::redirect('/admin/settings/webhook');
     }
 
     /**

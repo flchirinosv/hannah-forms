@@ -61,6 +61,47 @@ class InstallerTest
         assertFalse(str_contains($out, 'USE vanilla_forms'), 'schema.sql real queda sin USE');
     }
 
+    public function testUnaBaseConTablasSeRechazaYSeMandaAlActualizador(): void
+    {
+        $config = $this->configActual();
+        $inst = new Installer($config);
+
+        try {
+            $inst->comprobarBaseVacia();
+            fail('se esperaba el rechazo de una base con tablas');
+        } catch (\RuntimeException $e) {
+            $mensaje = $e->getMessage();
+            assertTrue(str_contains($mensaje, 'ya contiene'), 'dice que la base no está vacía');
+            assertTrue(str_contains($mensaje, '/update.php'), 'manda al actualizador');
+            assertTrue(str_contains($mensaje, 'database/migrate.php'), 'manda al migrador de terminal');
+            assertTrue(str_contains($mensaje, 'database/schema.sql'), 'avisa de no repetir el esquema');
+        }
+    }
+
+    public function testElError1044DeCrearLaBaseExplicaComoDarPermisos(): void
+    {
+        $config = array_merge($this->configProbe(), ['name' => 'vanilla_forms_new']);
+        $inst = new Installer($config);
+
+        $error = new \PDOException(
+            "SQLSTATE[42000]: Syntax error or access violation: 1044 "
+            . "Access denied for user 'mariadb'@'localhost' to database 'vanilla_forms_new'"
+        );
+        $error->errorInfo = [
+            '42000',
+            1044,
+            "Access denied for user 'mariadb'@'localhost' to database 'vanilla_forms_new'",
+        ];
+
+        $metodo = new \ReflectionMethod(Installer::class, 'errorCreacionBase');
+        $mensaje = (string) $metodo->invoke($inst, $error);
+
+        assertTrue(str_contains($mensaje, 'vanilla_forms_new'), 'nombra la base que no se pudo crear');
+        assertTrue(str_contains($mensaje, $config['user']), 'nombra el usuario sin permiso');
+        assertTrue(str_contains($mensaje, 'ALL PRIVILEGES'), 'dice cómo conceder el permiso');
+        assertTrue(str_contains($mensaje, '1044'), 'conserva el detalle real de MariaDB');
+    }
+
     public function testCrearAdminValidaElEmailAntesDeTocarLaBase(): void
     {
         $inst = new Installer($this->configProbe());
@@ -117,6 +158,7 @@ class InstallerTest
         }
 
         try {
+            $inst->comprobarBaseVacia();
             $inst->aplicarEsquema($this->raiz);
 
             $email = 'instalador-' . bin2hex(random_bytes(4)) . '@test.local';
@@ -133,6 +175,21 @@ class InstallerTest
         } finally {
             $this->soltarBase($config);
         }
+    }
+
+    /**
+     * @return array{host:string,port:string,name:string,user:string,password:string,charset:string}
+     */
+    private function configActual(): array
+    {
+        return [
+            'host'     => (string) (Env::get('DB_HOST') ?? '127.0.0.1'),
+            'port'     => (string) (Env::get('DB_PORT') ?? '3306'),
+            'name'     => (string) (Env::get('DB_NAME') ?? 'vanilla_forms'),
+            'user'     => (string) (Env::get('DB_USER') ?? ''),
+            'password' => (string) (Env::get('DB_PASSWORD') ?? ''),
+            'charset'  => (string) (Env::get('DB_CHARSET') ?? 'utf8mb4'),
+        ];
     }
 
     /**

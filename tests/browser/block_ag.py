@@ -40,10 +40,10 @@ def reset_mail():
 
 
 def settings_html():
-    return ah.get("/admin/settings")[1]
+    return ah.get("/admin/settings/mail")[1]
 
 
-def token(path="/admin/settings"):
+def token(path="/admin/settings/mail"):
     return ah.csrf(ah.get(path)[1])
 
 
@@ -188,7 +188,7 @@ try:
     }
 
     # AG1 — tarjeta, campos y botón, sin configurar.
-    s1, h1, _ = ah.get("/admin/settings")
+    s1, h1, _ = ah.get("/admin/settings/mail")
     R.check("AG1", s1 == 200 and "Correo (SMTP)" in h1
             and 'name="mail_host"' in h1 and 'name="mail_port"' in h1
             and 'name="mail_encryption"' in h1 and 'name="mail_user"' in h1
@@ -200,7 +200,7 @@ try:
     data2 = dict(base, mail_user="bt-user", mail_password="s3cr3t-" + suf)
     s2, h2, url2 = save_mail(data2)
     html2 = settings_html()
-    R.check("AG2", s2 == 200 and url2.endswith("/admin/settings") and "Correo actualizado." in h2
+    R.check("AG2", s2 == 200 and url2.endswith("/admin/settings/mail") and "Correo actualizado." in h2
             and field_value(html2, "mail_host") == "127.0.0.1"
             and field_value(html2, "mail_user") == "bt-user"
             and field_value(html2, "mail_from_address") == "noreply@bt.local"
@@ -319,7 +319,7 @@ try:
     smtp.reset()
     s15a, _, _ = save_mail(dict(base, mail_user=""), follow=False)
     s15b, _, _ = test_mail({"test_to": "nativo@bt.local"}, follow=False)
-    _, h15, _ = ah.get("/admin/settings")
+    _, h15, _ = ah.get("/admin/settings/mail")
     R.check("AG15", s15a == 302 and s15b == 302 and smtp.count() == 1
             and smtp.messages[0]["rcpts"] == ["nativo@bt.local"]
             and "Correo de prueba enviado a nativo@bt.local." in h15,

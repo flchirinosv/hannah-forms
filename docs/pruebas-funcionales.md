@@ -4,7 +4,7 @@ Lista de comprobaciones para **detectar problemas** en una instalación, antes
 de un despliegue y después de cualquier cambio. Escrita contra el código
 (verificada contra el código).
 
-No sustituye a la suite automática (`php scripts/test.php`, 1426 casos): esa
+No sustituye a la suite automática (`php scripts/test.php`, 1436 casos): esa
 verifica reglas y casos límite sin navegador. Esta tabla verifica lo que solo
 se ve en pantalla: que algo se vea bien, que un botón esté donde debe, que el
 teclado funcione.
@@ -23,7 +23,7 @@ teclado funcione.
 | **P.** | Prioridad: **A** = bloqueante (rompe el uso o pierde datos), **M** = molestia real, **B** = estética. |
 | **Estado** | Lo rellenas tú: `OK`, `FALLA` o `N/A` (y por qué). |
 
-**650 pruebas** en 36 bloques (contadas con `grep -cE '^\| [A-Z]+[0-9]+[a-z]? \|'`;
+**654 pruebas** en 36 bloques (contadas con `grep -cE '^\| [A-Z]+[0-9]+[a-z]? \|'`;
 el 417 que decía aquí antes no cuadraba con el fichero y era un número
 recordado, no medido): A–Q, las regresiones (R) de fallos que ya
 existieron y se corrigieron, la tanda visual (S) de la ronda del constructor y
@@ -140,9 +140,9 @@ Para no perderte, prepara esto antes de empezar:
 | C11 | En móvil, abrir el cajón y mirar el menú y el bloque de usuario | El menú, «Nuevo formulario» y el usuario **conservan su texto** (no se quedan solo con el icono) | B | |
 | C12 | En móvil, mirar los botones del contenido (p. ej. «Nuevo formulario» del panel) | Los botones con icono muestran **solo el icono**; los de **ancho completo** (Guardar ajustes, Eliminar…) conservan su texto | B | |
 | C13 | Comparar, en escritorio, la cabecera de la ficha, el botón «Nuevo formulario» del panel y la cabecera del builder | Los tres grupos de botones miden lo mismo (alto del CTA y mismo radio); no conviven 44 y 38px en la misma fila | M | |
-| C14 | En móvil, entrar en Administración y mirar la sub-navegación (Usuarios, Grupos de roles, Roles y permisos…) | Los botones se quedan **solo con su icono** y caben en una línea | B | |
+| C14 | En móvil, abrir la sidebar y desplegar **Administración** y **Ajustes de la instancia** | Los subenlaces conservan icono y rótulo, y el grupo activo llega abierto | B | |
 | C15 | En móvil, mirar los botones de crear de Admin (grupo/rol) y el desplegable de grupos de una fila | Los de crear se quedan con el icono; el de grupos conserva sus insignias **legibles** | M | |
-| C16 | Comparar en escritorio las cabeceras de respuestas, analítica y administración (usuarios, formularios, log) y la **sub-navegación de Administración** (Usuarios, Grupos de roles, Roles y permisos…) con la de la ficha | Las acciones, los controles y las pestañas de Administración miden lo mismo (44px, radio 12, texto 16px); no queda ningún `btn-sm` de 32px ni pestaña de 40px al lado, y «Exportar CSV» no ocupa la fila entera (sin `w-100`) | M | |
+| C16 | Comparar en escritorio las cabeceras de respuestas, analítica, administración (usuarios, formularios, log) y de una sección de ajustes con la de la ficha | Las acciones de cabecera miden lo mismo (44px, radio 12, texto 16px); no queda ningún `btn-sm` de 32px al lado, no hay sub-navegación horizontal de ajustes y «Exportar CSV» no ocupa la fila entera (sin `w-100`) | M | |
 
 ---
 
@@ -289,8 +289,8 @@ Para no perderte, prepara esto antes de empezar:
 | I12 | Escribir un correo sin formato y pulsar *Añadir* | No se añade nada y el motivo dice que el correo no es válido (no un error de red) | M | |
 | I13 | Añadir con el teclado (Enter en la caja) | Funciona igual que con el botón, sin recargar | M | |
 | I14 | Abrir la pantalla *Participantes* con JavaScript deshabilitado y añadir un correo | El alta funciona con el POST normal y avisa con un flash | M | |
-| I15 | `/admin/settings` con un `user` normal | 403: el panel entero exige `admin.access` | A | |
-| I16 | `/admin/settings` con un admin: mover el interruptor del registro | El estado cambia al instante, sin recargar, y el texto de al lado se actualiza | M | |
+| I15 | `/admin/settings` y `/admin/health` con un `user` normal | 403: el panel entero exige `admin.access` | A | |
+| I16 | `/admin/settings/registration` con un admin: mover el interruptor del registro | El estado cambia al instante, sin recargar, y el texto de al lado se actualiza | M | |
 | I17 | El interruptor, sin red (parar MySQL o cortar la conexión) | La casilla **vuelve** a lo que dice el servidor y sale un aviso rojo: no se queda marcada sin guardar | M | |
 | I18 | Poner `REGISTRATION_ENABLED=true` en `.env` con el interruptor apagado y abrir `/register` | 403: la fila de `app_settings` gana al `.env` | A | |
 
@@ -912,10 +912,10 @@ C4 hace falta al menos un usuario y un grupo.
 | # | Qué probar | Esperado | P. | Estado |
 |---|---|---|---|---|
 | AD1 | Abrir `/admin/security-log` | La barra de filtros es la misma que la de `/admin/forms`: buscador + desplegable de evento; el desplegable no ocupa toda la fila | M | |
-| AD2 | Abrir `/admin` | La sub-navegación tiene **seis** pestañas, la última «Ajustes de la instancia»; con `admin.access` se entra | M | |
-| AD3 | Abrir `/admin/settings` | Dos tarjetas: registro público (interruptor) y política de revisión (formulario). Ninguna está en la ficha de usuarios | A | |
-| AD4 | Como alguien **sin** `admin.access` | `/admin/settings` responde 403 y la pestaña no aparece | M | |
-| AD5 | Guardar la revisión en `/admin/settings` | PRG que vuelve a `/admin/settings` (no a `/admin`), con el aviso | A | |
+| AD2 | Abrir `/admin` | La sidebar muestra los grupos **Administración** y **Ajustes de la instancia**; el activo llega abierto y el subitem actual marcado con `aria-current="page"`. No queda ninguna fila de píldoras en la cabecera | M | |
+| AD3 | Abrir `/admin/settings` | Es un **resumen de tarjetas** agrupadas que enlazan a cada sección; no hay formularios amontonados. «Resumen» es el primer subitem de Ajustes | A | |
+| AD4 | Como alguien **sin** `admin.access` | `/admin/settings` y `/admin/health` responden 403 y los grupos/subenlaces no aparecen | M | |
+| AD5 | Guardar la revisión en `/admin/settings/review` | PRG que vuelve a `/admin/settings/review` (no al resumen ni a `/admin`), con el aviso y el subitem de revisión activo | A | |
 | AD6 | Abrir `/admin/groups` | Cada tarjeta es un grupo **plegable** (abre en su estado por defecto); el resumen lleva nombre, insignias y borrado; «lo que otorga» está en el cuerpo | M | |
 | AD7 | Pulsar «Nuevo grupo» | Abre `#newGroupModal` con el formulario de alta; guardar recarga y la tarjeta nueva aparece | A | |
 | AD8 | Guardar un grupo sin recarga | Se repinta la cabecera-resumen **y** el efecto del grupo, sin recargar | M | |
@@ -927,6 +927,8 @@ C4 hace falta al menos un usuario y un grupo.
 | AD14 | Todo lo anterior **sin JavaScript** | El alta y las acciones se envían por POST nativo y recargan; nada queda inalcanzable | A | |
 | AD15 | En móvil (390px) | La tabla de usuarios se apila en tarjetas, el `⋯` sigue alcanzable y los modales no se salen de la pantalla | M | |
 | AD16 | Pulsar el bloque de usuario al pie de la sidebar | Ocupa todo el ancho y se despliega **hacia arriba** (colapsable, no un desplegable flotante), con el correo, «Seguridad de mi cuenta» y «Cerrar sesión»; la flecha rota al abrir | M | |
+| AD17 | Abrir `/admin/health` | Diagnóstico de solo lectura en tres grupos (Entorno, Instalación, Servicios), con estados «Bien/Aviso/Fallo»; no muestra contraseñas ni hashes | A | |
+| AD18 | Recorrer las once secciones desde el resumen o la sidebar | Cada una tiene URL propia y su formulario; el subitem activo de la sidebar se corresponde, la sección no repite la navegación y la salud no aparece como sección | M | |
 
 ## AE. El recordatorio por correo (fase 12, 2026-10-15)
 
@@ -965,7 +967,7 @@ Para llegar: panel → el formulario → *Participantes*.
 
 | # | Qué probar | Esperado | P. | Estado |
 |---|---|---|---|---|
-| AF1 | `/admin/settings`, tarjeta «Marca de la instancia» | Aparece con nombre, color, logo y favicon; es de la instalación, no de una cuenta | A | |
+| AF1 | `/admin/settings/brand`, tarjeta «Marca de la instancia» | Aparece con nombre, color, logo y favicon; es de la instalación, no de una cuenta | A | |
 | AF2 | Escribe un nombre y guarda | La sidebar, la topbar y la pestaña del navegador muestran ese nombre; vuelve a la pantalla (PRG) | A | |
 | AF3 | Elige un color en el selector | El campo de texto se sincroniza; al guardar, botones y enlaces del panel cambian de color | M | |
 | AF4 | Escribe un color **inválido** («azul») y guarda | Mensaje de error, **no** se guarda y el color queda en el default (nada se rompe) | A | |
@@ -987,12 +989,12 @@ Para llegar: panel → el formulario → *Participantes*.
 
 ## Bloque AG — Correo (SMTP) de la instancia (AG3)
 
-Tarjeta **«Correo (SMTP)»** de `/admin/settings`, con permiso `admin.access`. La
+Tarjeta **«Correo (SMTP)»** de `/admin/settings/mail`, con permiso `admin.access`. La
 contraseña se guarda **cifrada** con `APP_KEY` (sin SSH, sin editar el `.env`).
 
 | ID | Prueba | Resultado esperado | Tipo | Notas |
 |---|---|---|---|---|
-| AG1 | Entra a `/admin/settings` | Aparece la tarjeta «Correo (SMTP)» con sus campos y el botón «Enviar prueba» | A | |
+| AG1 | Entra a `/admin/settings/mail` | Aparece la tarjeta «Correo (SMTP)» con sus campos y el botón «Enviar prueba» | A | |
 | AG2 | Rellena servidor, puerto, cifrado, usuario y contraseña, y guarda | Vuelve a la pantalla (PRG) con «Correo actualizado» y los valores se conservan al reabrir | A | |
 | AG3 | Reabre tras guardar la contraseña | El campo de contraseña está **vacío** y aparece la insignia «guardada»; no se muestra nunca el valor | A | |
 | AG4 | Guarda otro campo (p. ej. el nombre del remitente) sin tocar la contraseña | La contraseña guardada **sigue ahí** (la insignia «guardada» no desaparece) | A | |
@@ -1012,7 +1014,7 @@ contraseña se guarda **cifrada** con `APP_KEY` (sin SSH, sin editar el `.env`).
 
 | # | Acción | Resultado esperado | M | Estado |
 |---|--------|--------------------|---|--------|
-| AH1 | Entra a `/admin/settings` | Aparece la tarjeta «Identidad operativa» con URL pública, zona horaria e idioma | A | |
+| AH1 | Entra a `/admin/settings/instance` | Aparece la tarjeta «Identidad operativa» con URL pública, zona horaria e idioma | A | |
 | AH2 | Escribe una URL como `https://formularios.midominio.com` y guarda | Vuelve (PRG) con «Identidad de la instancia actualizada» | A | |
 | AH3 | Copia el enlace de compartir de un formulario | El enlace usa la URL pública guardada, no el host de la petición | A | |
 | AH4 | Cambia la zona horaria a `America/Bogota` y guarda | Las fechas se muestran con la hora de Bogotá en la siguiente carga (no la del `.env`) | A | |
@@ -1026,14 +1028,14 @@ contraseña se guarda **cifrada** con `APP_KEY` (sin SSH, sin editar el `.env`).
 
 ## Bloque AI — Anti-bot (Cloudflare Turnstile) de la instancia (AG5)
 
-Tarjeta **«Anti-bot (Cloudflare Turnstile)»** de `/admin/settings`, con permiso
+Tarjeta **«Anti-bot (Cloudflare Turnstile)»** de `/admin/settings/turnstile`, con permiso
 `admin.access`. Las claves son de la **instancia**: la site key es pública, la
 secret se guarda **cifrada** con `APP_KEY`. Sin las dos, los formularios con
 anti-bot encendido **no se sirven** (403).
 
 | ID | Prueba | Resultado esperado | Tipo | Notas |
 |---|---|---|---|---|
-| AI1 | Entra a `/admin/settings` | Aparece la tarjeta «Anti-bot (Cloudflare Turnstile)» con sus campos y el estado «Sin configurar» | A | |
+| AI1 | Entra a `/admin/settings/turnstile` | Aparece la tarjeta «Anti-bot (Cloudflare Turnstile)» con sus campos y el estado «Sin configurar» | A | |
 | AI2 | Rellena la site key y la secret y guarda | Vuelve (PRG) con «Claves de Turnstile actualizadas» y el estado pasa a «Configurado» | A | |
 | AI3 | Reabre tras guardar la secret | El campo de la secret está **vacío** y aparece la insignia «guardada»; no se muestra nunca el valor | A | |
 | AI4 | Guarda solo otro campo sin tocar la secret | La secret guardada **sigue ahí** (la insignia no desaparece) | A | |
@@ -1061,6 +1063,8 @@ una instalación viva.
 | AJ3 | Paso «Requisitos» con todo correcto | Lista verde (PHP, extensiones, permisos) y botón «Continuar» | A | |
 | AJ4 | Quita permiso de escritura a `storage/uploads` y recarga | Requisito en rojo y «Continuar» bloqueado | A | |
 | AJ5 | Rellena host/base/usuario/clave válidos y continúa | Crea la base, aplica el esquema y pasa al paso «Administrador» | A | |
+| AJ5a | Elige una base que ya tiene tablas (por ejemplo, otra instalación) | Se detiene con un mensaje que manda a `/update.php` o `php database/migrate.php`; no aplica `schema.sql` | A | |
+| AJ5b | Usa un usuario sin permiso para crear la base | Mensaje que explica que falta el privilegio y cómo concederlo; no crea nada | A | |
 | AJ6 | Escribe un nombre de base con `;` o espacio | Aviso de nombre no válido; no se crea nada | A | |
 | AJ7 | Contraseña de BD incorrecta | Mensaje con el error real de MySQL (no el genérico) | A | |
 | AJ8 | Crea el admin con email inválido | Aviso «Email no válido», no se crea | A | |

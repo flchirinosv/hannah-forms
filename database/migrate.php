@@ -26,6 +26,8 @@ require_once __DIR__ . '/../config/autoload.php';
 use App\Core\Config;
 use App\Core\Database;
 use App\Core\Env;
+use App\Core\Version;
+use App\Services\InstallGuard;
 use App\Services\MigrationRunner;
 
 // Cargar variables de entorno desde .env antes de leer config
@@ -85,3 +87,45 @@ try {
 echo $pending === 0
     ? "\nBase de datos actualizada (0 migraciones pendientes).\n"
     : "\nAplicadas $pending migración(es) pendiente(s).\n";
+
+// Una instalación hecha por terminal (schema.sql + seed.sql + create-admin.php)
+// no pasó por el asistente y, por tanto, no tiene `storage/installed.lock`.
+// Sin ese marcador `/update.php` redirige a `/install.php`, que ahora se niega
+// a tocar una base con tablas: el operador queda en un callejón sin salida.
+// Este comando ya tiene la base migrada y un admin delante, así que es el sitio
+// natural para regularizarla. No reescribe un marcador existente.
+if (!InstallGuard::estaInstalado()) {
+    $admin = null;
+    $aplicadas = [];
+    try {
+        $admin = $db->fetch(
+            'SELECT u.email
+             FROM users u
+             INNER JOIN roles r ON r.id = u.role_id
+             WHERE r.name = :rol AND u.is_active = 1
+             ORDER BY u.id
+             LIMIT 1',
+            ['rol' => 'admin']
+        );
+        $aplicadas = $runner->aplicadas();
+    } catch (Throwable $e) {
+        // Una base a medio instalar no se marca; el mensaje de abajo lo explica.
+    }
+
+    $esquema = $aplicadas === [] ? null : (string) end($aplicadas);
+    if ($admin !== null && $esquema !== null) {
+        try {
+            InstallGuard::marcarInstalado(
+                (string) $admin['email'],
+                Version::current(),
+                $esquema
+            );
+            echo "Marcador de instalación creado para {$admin['email']} (esquema $esquema).\n";
+        } catch (Throwable $e) {
+            fwrite(STDERR, 'No se pudo crear el marcador de instalación: ' . $e->getMessage() . PHP_EOL);
+        }
+    } elseif ($admin === null) {
+        echo "No se creó el marcador: todavía no hay un administrador activo. "
+            . "Ejecuta scripts/create-admin.php y vuelve a lanzar este comando.\n";
+    }
+}

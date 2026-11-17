@@ -73,7 +73,7 @@ class BrandMarkupTest
 
     public function testElPanelDeAjustesTraeLaTarjetaDeMarca(): void
     {
-        $settings = self::leer('views/admin/settings.php');
+        $settings = self::leer('views/admin/settings/brand.php');
 
         assertTrue(
             str_contains($settings, 'action="/admin/settings/brand"'),
@@ -99,7 +99,7 @@ class BrandMarkupTest
 
     public function testElPanelAjustesNoCongelaElDefaultDeLosColores(): void
     {
-        $settings = self::leer('views/admin/settings.php');
+        $settings = self::leer('views/admin/settings/brand.php');
 
         // Los campos de TEXTO se prellenan con el valor GUARDADO, no con el
         // efectivo: si `gradient_start` mostrara el primario (su fallback) y el
@@ -123,7 +123,7 @@ class BrandMarkupTest
 
     public function testElPatronDeColorAceptaLaFormaCortaYLaLarga(): void
     {
-        $settings = self::leer('views/admin/settings.php');
+        $settings = self::leer('views/admin/settings/brand.php');
         assertTrue(
             substr_count($settings, 'pattern="#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?"') >= 4,
             'el patrón del navegador tiene que aceptar #rgb y #rrggbb, o rechazaría un valor que el servidor sí admite'

@@ -88,6 +88,36 @@ class SidebarLayoutTest
         );
     }
 
+    public function testLosRotulosLargosDeLaSidebarNoSePartanEnDosLineas(): void
+    {
+        // Los ajustes tienen rótulos largos («Revisión de formularios») y el
+        // submenú añade sangría e icono. La etiqueta tiene que poder encoger y
+        // quedarse en una sola línea; sin `min-width: 0` el flex item no baja
+        // de su ancho de contenido y el texto vuelve a partirse.
+        assertSame(
+            1,
+            preg_match(
+                '#\.app-sidebar-group-toggle \.app-sidebar-label\s*,\s*\.app-sidebar-sublink > span\s*\{([^}]*)\}#s',
+                self::css(),
+                $label
+            ),
+            'existe la regla que contiene los rótulos largos de grupos y subenlaces'
+        );
+
+        foreach (['min-width: 0', 'overflow: hidden', 'text-overflow: ellipsis', 'white-space: nowrap'] as $declaracion) {
+            assertTrue(
+                str_contains($label[1], $declaracion),
+                'el rótulo de la sidebar declara `' . $declaracion . '`'
+            );
+        }
+
+        $src = (string) file_get_contents(dirname(__DIR__, 2) . '/views/layouts/main.php');
+        assertTrue(
+            substr_count($src, 'title="<?= View::escape($vfItem[\'label\']) ?>"') >= 2,
+            'los subenlaces de Administración y Ajustes conservan el rótulo completo en `title`'
+        );
+    }
+
     public function testElCierreDeSesionTieneContrasteSobreElDegradado(): void
     {
         // El rojo oscuro de Bootstrap (`text-danger`, #dc3545) queda a ~1:1 sobre

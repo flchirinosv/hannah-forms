@@ -24,7 +24,7 @@ def clear():
     vf.mysql("DELETE FROM app_settings WHERE key_name IN ('" + "','".join(KEYS) + "')")
 
 
-def token(path="/admin/settings"):
+def token(path="/admin/settings/instance"):
     return ah.csrf(ah.get(path)[1])
 
 
@@ -37,15 +37,15 @@ def save(data, follow=True):
 saved = {k: getv(k) for k in KEYS}
 try:
     clear()
-    s1, h1, _ = ah.get("/admin/settings")
+    s1, h1, _ = ah.get("/admin/settings/instance")
     R.check("AH1", s1 == 200 and "Identidad operativa" in h1
             and 'name="instance_public_url"' in h1 and 'name="instance_timezone"' in h1
             and 'name="instance_locale"' in h1 and 'action="/admin/settings/instance"' in h1,
             "tarjeta identidad")
 
     s2, h2, url2 = save({"instance_public_url": "https://formularios.midominio.com", "instance_timezone": "", "instance_locale": ""})
-    html2 = ah.get("/admin/settings")[1]
-    R.check("AH2", s2 == 200 and url2.endswith("/admin/settings") and "Identidad de la instancia actualizada." in h2
+    html2 = ah.get("/admin/settings/instance")[1]
+    R.check("AH2", s2 == 200 and url2.endswith("/admin/settings/instance") and "Identidad de la instancia actualizada." in h2
             and 'value="https://formularios.midominio.com"' in html2,
             f"status={s2} url={url2}")
 
@@ -91,7 +91,7 @@ try:
 
     clear()
     s11, _, _ = save({"instance_public_url": "https://nativo.test", "instance_timezone": "", "instance_locale": ""}, follow=False)
-    html11 = ah.get("/admin/settings")[1]
+    html11 = ah.get("/admin/settings/instance")[1]
     R.check("AH11", s11 == 302 and getv("instance_public_url") == "https://nativo.test" and "nativo.test" in html11,
             "nativo PRG")
 finally:

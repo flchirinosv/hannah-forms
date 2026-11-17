@@ -69,7 +69,7 @@ def restore(saved_rows, tmp):
     shutil.rmtree(tmp, ignore_errors=True)
 
 
-def token(path="/admin/settings"):
+def token(path="/admin/settings/brand"):
     return ah.csrf(ah.get(path)[1])
 
 
@@ -81,7 +81,7 @@ def save_brand(data):
 
 
 def settings_html():
-    return ah.get("/admin/settings")[1]
+    return ah.get("/admin/settings/brand")[1]
 
 
 def favicon_urls(html):
@@ -135,7 +135,7 @@ try:
     clear_brand()
 
     # AF1 — la tarjeta existe y es de la instancia.
-    s1, h1, _ = ah.get("/admin/settings")
+    s1, h1, _ = ah.get("/admin/settings/brand")
     R.check("AF1", s1 == 200
             and "Marca de la instancia" in h1
             and 'action="/admin/settings/brand"' in h1
@@ -149,7 +149,7 @@ try:
     nombre = "BT Marca " + suf
     s2, h2, url2 = save_brand({"instance_name": nombre, "instance_color": ""})
     s2b, dash2, _ = ah.get("/dashboard")
-    R.check("AF2", s2 == 200 and url2.endswith("/admin/settings")
+    R.check("AF2", s2 == 200 and url2.endswith("/admin/settings/brand")
             and "Marca actualizada." in h2
             and vf.db1("SELECT value FROM app_settings WHERE key_name='instance_name'")[0] == nombre
             and f"<title>{nombre}</title>" in dash2
@@ -159,7 +159,7 @@ try:
 
     # AF3 — el picker sincroniza el texto (JS) y el primario llega al CSS.
     with vf.Browser() as br, br.session(R) as v:
-        v.goto("/admin/settings")
+        v.goto("/admin/settings/brand")
         v.page.locator("#instanceColor").evaluate(
             "(e, v) => { e.value = v; e.dispatchEvent(new Event('input', {bubbles: true})); }",
             "#2a7f62")
@@ -176,7 +176,7 @@ try:
     # AF4 — color inválido: error, sin fila y default en la ficha.
     save_brand({k: "" for k in BRAND_KEYS})
     s4, h4, _ = save_brand({"instance_name": "", "instance_color": "azul"})
-    _, set4, _ = ah.get("/admin/settings")
+    _, set4, _ = ah.get("/admin/settings/brand")
     R.check("AF4", s4 == 200 and "El color primario debe ser un valor hex" in h4
             and vf.db1("SELECT COUNT(*) FROM app_settings WHERE key_name='instance_color'")[0] == "0"
             and re.search(r'id="instanceColorText" name="instance_color"\s+value=""', set4)
@@ -214,7 +214,7 @@ try:
     before7 = file_meta("logo")
     with vf.Browser() as br, br.session(R) as v:
         r7 = upload(v, "/admin/settings/brand/logo", "falso.png", b"no soy una imagen", "image/png")
-        v.goto("/admin/settings")
+        v.goto("/admin/settings/brand")
         aviso7 = v.has("Formato no soportado: usa PNG, JPG, GIF o WEBP.")
     after7 = file_meta("logo")
     R.check("AF7", r7.status == 302 and aviso7 and before7 == after7,
@@ -250,7 +250,7 @@ try:
     t9 = token()
     logo9 = file_meta("logo")
     s9, h9, _ = ah.req("POST", "/admin/settings/brand/logo/remove", {"_token": t9}, follow=True)
-    _, set9, _ = ah.get("/admin/settings")
+    _, set9, _ = ah.get("/admin/settings/brand")
     st9, _, _ = ah.req("GET", "/branding/logo", follow=False)
     R.check("AF9", s9 == 200 and "Logo eliminado: se vuelve al icono por defecto." in h9
             and file_meta("logo") is None and not (DIR / logo9["stored"]).exists()
@@ -263,7 +263,7 @@ try:
         upload(v, "/admin/settings/brand/logo")
     meta10 = file_meta("logo")
     (DIR / meta10["stored"]).unlink()
-    s10, h10, _ = ah.get("/admin/settings")
+    s10, h10, _ = ah.get("/admin/settings/brand")
     _, dash10, _ = ah.get("/dashboard")
     R.check("AF10", s10 == 200 and "fa-list-check" in h10 and not logo_urls(h10)
             and not logo_urls(dash10) and file_meta("logo") is not None,
@@ -312,7 +312,7 @@ try:
         new_env = re.sub(r"^APP_KEY=.*$", "APP_KEY=", raw_env, flags=re.M)
         ENV.write_text(new_env)
         os.chmod(ENV, mode)
-        s14, set14, _ = ah.get("/admin/settings")
+        s14, set14, _ = ah.get("/admin/settings/brand")
         _, dash14, _ = ah.get("/dashboard")
         vars14 = style_vars(theme_css(dash14))
     finally:

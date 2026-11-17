@@ -13,7 +13,7 @@ VanillaForms es un sistema de formularios web self-hosted construido con PHP 8.2
 
 **Objetivo principal:** Sistema auto-hospedado de creacion y gestion de formularios con control total sobre datos y privacidad.
 
-**Estado actual:** Funcional, con la suite en verde (**1426 tests**) y auditoría de seguridad (2026-09-25) con remediaciones aplicadas. Reconciliado el 2026-09-28 (fase 3 horaria/analítica, fase 4 de limpieza y decisiones F5) y el 2026-10-02 (F0.4-uno…cuatro: el panel y `/admin` contestan JSON por fetch y el camino sin JavaScript sigue siendo un POST normal, `docs/decisiones.md`). El 2026-10-05, M2: el listado de formularios pagina en el servidor y por eso su búsqueda, filtro y orden viajan en la URL. El 2026-11-03 se añade el actualizador web (`/update.php`), `VERSION` y el lock de versiones (`docs/decisiones.md`).
+**Estado actual:** Funcional, con la suite en verde (**1436 tests**) y auditoría de seguridad (2026-09-25) con remediaciones aplicadas. Reconciliado el 2026-09-28 (fase 3 horaria/analítica, fase 4 de limpieza y decisiones F5) y el 2026-10-02 (F0.4-uno…cuatro: el panel y `/admin` contestan JSON por fetch y el camino sin JavaScript sigue siendo un POST normal, `docs/decisiones.md`). El 2026-10-05, M2: el listado de formularios pagina en el servidor y por eso su búsqueda, filtro y orden viajan en la URL. El 2026-11-03 se añade el actualizador web (`/update.php`), `VERSION` y el lock de versiones (`docs/decisiones.md`).
 
 ---
 
@@ -408,7 +408,8 @@ re-sembrar: una migración nueva es la única forma de re-ejecutar un seed.
 | Thanks/Closed/Draft | `/f/...` | Estados de respuesta |
 | Analytics | `/forms/{id}/analytics` | Graficos + export |
 | Admin | `/admin` | Gestion general (usuarios, grupos, roles, log, formularios) |
-| Ajustes de la instancia | `/admin/settings` | Registro publico y politica de revision |
+| Ajustes de la instancia | `/admin/settings` | Resumen; cada seccion tiene su URL (`/admin/settings/<seccion>`) |
+| Salud del sitio | `/admin/health` | Diagnostico operativo; no guarda nada |
 
 ### Accesibilidad
 - Semantic HTML con labels
@@ -469,7 +470,7 @@ Response: text/csv attachment (respeta el filtro de fechas)
 
 ### Estado actual
 - Runner propio creado en `scripts/test.php` (sin dependencias, no usa Composer/PHPUnit). Filtros con espacio: `--filter <substring del MÉTODO>`, `--path <directorio>` (un filtro que no casa con nada ejecuta 0 tests y sale verde — comprobar el contador).
-- Suite: `tests/unit/*.php` — **1426 tests en verde** en 135 archivos (Core, Models, Controllers parcial, integración sobre BD real con datos temporales `@test.local`, smoke de TODAS las rutas con el Router real en `ControllerActionsTest`, y `ViewStructureTest` sobre las 84 vistas). Además hay un arnés de JS sin dependencias (`tests/js/async-actions.js`, 93 casos) que **ejecuta el `app.js` real** contra un DOM mínimo: node es opcional y sin él el caso avisa y pasa. El detalle de fases vive en `docs/roadmap-encuesta.md`.
+- Suite: `tests/unit/*.php` — **1436 tests en verde** en 136 archivos (Core, Models, Controllers parcial, integración sobre BD real con datos temporales `@test.local`, smoke de TODAS las rutas con el Router real en `ControllerActionsTest`, y `ViewStructureTest` sobre las 95 vistas). Además hay un arnés de JS sin dependencias (`tests/js/async-actions.js`, 93 casos) que **ejecuta el `app.js` real** contra un DOM mínimo: node es opcional y sin él el caso avisa y pasa. El detalle de fases vive en `docs/roadmap-encuesta.md`.
 
 ### Ejecucion
 ```bash

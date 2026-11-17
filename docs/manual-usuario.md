@@ -5,13 +5,14 @@ Si algo de este manual y lo que ves en pantalla no coinciden, el código manda:
 `config/routes.php` para las rutas, `app/Services/FormSettings.php` para los
 ajustes y `config/permissions.php` para los permisos.
 
-Documento terminado: 2026-09-30. Última revisión: 2026-10-20, con el
+Documento terminado: 2026-09-30. Última revisión: 2026-11-10, con el
 listado de participantes (fases 1 a 10), las invitaciones por correo, el
 listado del panel paginado en el servidor (sección 5.1), la consola de
-administración rediseñada (los ajustes de la instancia viven en
-`/admin/settings` y las altas y las acciones de fila, en diálogos) y la
-marca y el correo de la instancia editables desde el panel (§4.3.2 y §4.3.3),
-con la contraseña del SMTP cifrada.
+administración rediseñada (navegación en la barra lateral, ajustes con una
+pantalla por sección y altas y acciones de fila en diálogos), la marca y el
+correo de la instancia editables desde el panel (§4.3.2 y §4.3.3), con la
+contraseña del SMTP cifrada, la pantalla de salud (§4.3.7) y el instalador que
+rechaza bases no vacías (§3.0).
 
 ---
 
@@ -65,9 +66,24 @@ abre **`/install.php`** en el navegador. El asistente:
 Al terminar te manda a `/login`. A partir de ahí el instalador queda bloqueado
 (403 «Ya está instalado»): para reabrirlo habría que borrar `storage/installed.lock`
 a mano. **La `APP_KEY` que ya exista nunca se sobrescribe**
-—perderla dejaría ilegibles los secretos guardados en la BD—. El usuario de la
-base necesita permiso para **crear la base y las tablas**; si tu proveedor no lo
-da, usa la instalación por terminal de §3.1.
+—perderla dejaría ilegibles los secretos guardados en la BD—.
+
+El instalador solo sirve para una base **vacía**. Si la base elegida ya tiene
+tablas, se detiene sin ejecutar el esquema: para una instalación con datos usa el
+actualizador (§3.2) o `php database/migrate.php`; **no** vuelvas a aplicar
+`database/schema.sql`. El usuario de la base necesita permiso para **crear la
+base y las tablas**; si tu proveedor no lo da, crea la base y concede los
+privilegios desde una cuenta administradora:
+
+```sql
+CREATE DATABASE vanilla_forms
+  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+GRANT ALL PRIVILEGES ON vanilla_forms.* TO 'usuario'@'localhost';
+FLUSH PRIVILEGES;
+```
+
+Después usa esa base y ese usuario en el asistente. Si no puedes crear la base
+desde MariaDB, usa la instalación por terminal de §3.1.
 
 ### 3.1 Desde cero (terminal)
 
@@ -85,7 +101,10 @@ mysql < database/seed.sql
 # 4. Primer administrador
 ADMIN_PASSWORD=una-clave-larga php scripts/create-admin.php
 
-# 5. Levantar para probar
+# 5. Migraciones y marcador de instalación
+php database/migrate.php
+
+# 6. Levantar para probar
 php -S 127.0.0.1:8080 -t public
 ```
 
@@ -93,6 +112,10 @@ Sobre el paso 4: el script **rechaza** `--password=valor` a propósito, porque
 esa contraseña quedaría en el historial del shell y en la lista de procesos.
 Usa la variable de entorno, `--password-stdin` o el prompt sin eco que aparece
 si no pasas nada.
+
+El paso 5 no es opcional: además de aplicar las migraciones, crea
+`storage/installed.lock`. Sin ese marcador, `/update.php` redirige a
+`/install.php` y el instalador se niega a tocar una base que ya tiene tablas.
 
 `database/seed.sql` es idempotente: puedes volver a correrlo. **Nunca** crea
 usuarios ni contraseñas — un hash de ejemplo en el repositorio es una
@@ -128,6 +151,13 @@ php database/migrate.php            # aplicar
 
 No vuelvas a correr `schema.sql` sobre una base con datos.
 
+Si `/update.php` te manda a `/install.php` y el instalador avisa de que la base
+ya tiene tablas, falta `storage/installed.lock`: es lo que ocurre con una
+instalación hecha por terminal antes de que existiera el actualizador. Ejecuta
+`php database/migrate.php` con un administrador activo en la base; además de
+aplicar lo pendiente, crea el marcador con la versión del código y la última
+migración aplicada. No reescribe uno que ya exista.
+
 ### 3.3 Variables de configuración
 
 Todo tiene un valor por defecto en el código, así que `.env` puede ser
@@ -136,11 +166,11 @@ mínimo. Las que de verdad importan:
 | Variable | Por defecto | Para qué |
 |---|---|---|
 | `APP_URL` | `http://127.0.0.1:8080` | Dirección de la app. |
-| `APP_PUBLIC_URL` | *(vacía)* | Si el formulario se sirve desde otro dominio (CDN, proxy), ponlo aquí. Vacía = se deduce del host de cada petición. **Editable en `/admin/settings`** (§4.3.4): la fila guardada gana. |
+| `APP_PUBLIC_URL` | *(vacía)* | Si el formulario se sirve desde otro dominio (CDN, proxy), ponlo aquí. Vacía = se deduce del host de cada petición. **Editable en `/admin/settings/instance`** (§4.3.4): la fila guardada gana. |
 | `TRUST_PROXY` | `false` | **Déjalo en `false`** si no hay proxy. En `true` la app confía en `X-Forwarded-For`, y es justo eso lo que permite saltarse el límite de envíos. |
-| `APP_LOCALE` | `es` | Idioma de la interfaz: `es` o `en`. **Editable en `/admin/settings`** (§4.3.4): la fila guardada gana. |
+| `APP_LOCALE` | `es` | Idioma de la interfaz: `es` o `en`. **Editable en `/admin/settings/instance`** (§4.3.4): la fila guardada gana. |
 | `APP_KEY` | *(vacía)* | Clave para **cifrar secretos guardados en la BD** (la contraseña del SMTP, AG3). Genérala con `php scripts/generate-key.php --write`. Sin ella el cifrado queda **inactivo** y los ajustes cifrados caen al valor del `.env`. **Cópiala en el mismo backup que la base de datos**: sin la clave, los secretos de la BD no se pueden descifrar. |
-| `APP_TIMEZONE` | `America/Caracas` | **Solo presentación**. Las fechas se guardan en UTC; esta variable decide cómo se muestran. **Editable en `/admin/settings`** (§4.3.4): la fila guardada gana. |
+| `APP_TIMEZONE` | `America/Caracas` | **Solo presentación**. Las fechas se guardan en UTC; esta variable decide cómo se muestran. **Editable en `/admin/settings/instance`** (§4.3.4): la fila guardada gana. |
 | `CSP_POLICY` | restringida | CSP con `script-src 'self'`. Para desactivarla hay que vaciarla a mano. |
 | `APP_REDIRECT_ALLOWLIST` | *(vacía)* | Dominios a los que se permite redirigir tras enviar. **Vacía = ninguna redirección externa se sigue.** |
 | `UPLOAD_MAX_SIZE_MB` | `10` | Tope de tamaño de adjuntos. El valor efectivo es el menor entre este y el de `php.ini`. |
@@ -149,7 +179,7 @@ mínimo. Las que de verdad importan:
 | `DASH_EXPORT_PER_HOUR` | `120` | Exportaciones por hora y usuario. |
 | `FILL_SUBMIT_PER_10MIN` | `10` | Envíos que una misma IP puede mandar al formulario cada 10 minutos. Sube el número para un censo con muchas respuestas desde la misma red; bájalo para apretar. |
 | `ROSTER_CODE_PER_15MIN` | `10` | Intentos de **código de lista** que una IP puede probar cada 15 minutos. Baja este número en un padrón sensible. Lo que **no** se cambia por aquí son los intentos por código concreto: son siempre 10 por un rato, y contar por código es lo que hace que adivinarlo cueste. |
-| `TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY` | *(vacías)* | Cloudflare Turnstile. **Sin las dos**, un formulario con anti-bot activado no se sirve (403). **Editables en `/admin/settings`** (§4.3.5): la fila guarda ambas; la secret se cifra desde el panel. Vaciar ambas vuelve al `.env`. |
+| `TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY` | *(vacías)* | Cloudflare Turnstile. **Sin las dos**, un formulario con anti-bot activado no se sirve (403). **Editables en `/admin/settings/turnstile`** (§4.3.5): la fila guarda ambas; la secret se cifra desde el panel. Vaciar ambas vuelve al `.env`. |
 | Bloque `MAIL_*` | vacío | SMTP. Con `MAIL_HOST` vacío los correos no se envían, pero la app **no se rompe**: es el modo por defecto en desarrollo. |
 
 ### 3.4 Scripts de mantenimiento
@@ -183,7 +213,7 @@ Hay dos maneras de abrirlo, y se pueden pisar:
 | Dónde | Cómo | Cuándo gana |
 |---|---|---|
 | `.env` | `REGISTRATION_ENABLED=true` y reiniciar PHP | Mientras nadie lo toque en el panel |
-| `/admin/settings` — tarjeta **Registro público** | El interruptor *Registro público* | A partir de ese momento |
+| `/admin/settings/registration` — tarjeta **Registro público** | El interruptor *Registro público* | A partir de ese momento |
 
 Lo que se guarda es el interruptor que se ha marcado, no el valor del `.env`:
 así el fichero sigue siendo la referencia de un despliegue limpio y quien
@@ -258,7 +288,7 @@ hay que usar `/admin`.
 | Con fila en `app_settings` | Lo que diga la fila, en los dos sentidos | Igual, según la fila |
 
 > La tabla de arriba es el camino largo. El corto es el interruptor de la
-> tarjeta **Registro público** en `/admin/settings`: escribe la fila, y a partir
+> tarjeta **Registro público** en `/admin/settings/registration`: escribe la fila, y a partir
 > de ahí manda ella sobre el `.env`.
 
 > Si además quieres que la ruta devuelva 403 **antes** de que PHP la vea
@@ -298,7 +328,9 @@ se recarga.
 
 ### 4.3.2 La marca de la instancia
 
-En `/admin/settings`, la tarjeta **Marca de la instancia** (permiso `admin.access`)
+La barra lateral agrupa **Administración** y **Ajustes de la instancia**. El
+resumen de ajustes está en `/admin/settings` y cada tarjeta abre su propia
+pantalla; la marca vive en `/admin/settings/brand` (permiso `admin.access`) y
 deja ponerle a la instalación su propia identidad sin tocar ficheros:
 
 | Ajuste | Qué cambia |
@@ -327,7 +359,7 @@ formulario su tema manda, y el color de la instancia gobierna todo lo demás.
 
 ### 4.3.3 El correo de la instancia (SMTP)
 
-En la misma pantalla, la tarjeta **Correo (SMTP)** deja configurar el servidor con
+En `/admin/settings/mail`, la tarjeta **Correo (SMTP)** deja configurar el servidor con
 el que la instalación manda sus correos (avisos de nueva respuesta, confirmación al
 respondiente, invitaciones y recordatorios de una lista) **sin editar el `.env`**:
 
@@ -354,6 +386,44 @@ Después de guardar, usa **«Enviar prueba»**: manda un correo de comprobación
 dirección que escribas o, si la dejas vacía, a tu propio correo) para confirmar que
 el servidor, las credenciales y el cifrado son correctos antes de que dependa de él
 la primera invitación.
+
+### 4.3.4 Identidad operativa
+
+En `/admin/settings/instance`, **URL pública**, **zona horaria** e **idioma por
+defecto** cambian cómo se presenta la instalación sin tocar el `.env`: la URL se
+usa en los enlaces de correo, el QR y el embed; la zona solo afecta a cómo se
+muestran las fechas (se guardan en UTC); y el idioma es el punto de partida del
+formulario público, que cada formulario o `?lang=` puede sobrescribir. Igual que
+la marca, la fila guardada gana; un valor inválido se ignora y no rompe la
+aritmética de fechas ni los enlaces.
+
+### 4.3.5 Anti-bot (Cloudflare Turnstile)
+
+En `/admin/settings/turnstile` se guardan la **site key** y la **secret key**.
+La site key es pública; la secret se guarda cifrada con `APP_KEY` y no se vuelve
+a mostrar. Hacen falta **las dos**: si un formulario tiene el anti-bot activado y
+falta una, el formulario no se sirve. Dejar la secret vacía no la borra; para
+quitarla hay que marcar la casilla correspondiente.
+
+### 4.3.6 El resto de ajustes
+
+Cada uno tiene su pantalla y su enlace en el resumen:
+
+| Pantalla | Qué ajusta |
+|---|---|
+| `/admin/settings/uploads` | Tamaño máximo por archivo y número de archivos por campo. |
+| `/admin/settings/dashboard-limits` | Formularios creados y exportaciones por hora, por usuario. |
+| `/admin/settings/session` | Nombre, duración y `SameSite` de la cookie de sesión, y las marcas `Secure`/`HttpOnly`. |
+| `/admin/settings/network` | Confianza en el proxy, allowlist de redirecciones externas, `X-Frame-Options` y CSP global. |
+| `/admin/settings/webhook` | Webhook hacia la red local y su opt-in. |
+
+### 4.3.7 Salud del sitio
+
+`/admin/health` es un diagnóstico de solo lectura: no guarda nada. Reúne en tres
+grupos el **entorno** (PHP, extensiones, permisos de escritura), la **instalación**
+(versión, esquema, lock, backups) y los **servicios** (base de datos, SMTP,
+Turnstile, mantenimiento). Cada fila dice si está bien, avisa o falla, y nunca
+muestra contraseñas ni hashes: solo si hay una configurable guardada.
 
 ### 4.4 Roles
 
@@ -401,7 +471,7 @@ rol les traía.
 
 Dato importante: **`forms.review` no es lo mismo que `forms.edit_own`.**
 Poder editar tu propio formulario no te deja aprobarlo. Si la revisión está
-activada en la instalación (§8, y el interruptor de `/admin/settings`), tu formulario
+activada en la instalación (§8, y el interruptor de `/admin/settings/review`), tu formulario
 tiene que pasar por la bandeja y lo aprueba alguien con `forms.review` — que
 puede ser tú mismo si lo tienes. Quien tenga `forms.publish_without_review`
 publica sin pasar por la bandeja; existe para quien responde por la instalación,
@@ -699,7 +769,7 @@ rellena, la app responde como si hubiera ido bien pero **no guarda nada**.
 
 ### 7.2 Turnstile
 
-Opcional, de Cloudflare. Se configuran en **Configuración → Anti-bot (Turnstile)**
+Opcional, de Cloudflare. Se configuran en `/admin/settings/turnstile`
 del panel, o en `.env` (`TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY`). La secret
 se guarda cifrada con `APP_KEY`. Sin las dos claves, un formulario con anti-bot
 activo **no se sirve** (403), en lugar de degradar.
@@ -773,7 +843,7 @@ aprobó otra cosa. No va solo a la cola: tú decides cuándo volver a enviarlo a
 revisión con **Enviar a revisión**.
 
 La revisión es **una política de la instalación, no un ajuste de cada
-formulario**: un administrador la enciende (o la apaga) en `/admin/settings` —
+formulario**: un administrador la enciende (o la apaga) en `/admin/settings/review` —
 tarjeta **Política de revisión** — con los interruptores *Exigir revisión a
 todos* y *Avisar por correo a los revisores*. Quien tenga el permiso
 `forms.publish_without_review` (ver §4.5) queda exento y publica sin pasar por la
@@ -1157,7 +1227,7 @@ El 413 y el 419 están ahí porque el orden importa: si el cuerpo del POST super
 | El webhook no llega a una IP local | Faltan los **dos** opt-ins. |
 | Los adjuntos no se suben | Permisos de escritura en `storage/uploads/`, o el tipo no está en la lista. |
 | Un usuario ve todo enmascarado | Es correcto: le falta `responses.pii`. |
-| La analítica muestra horas raras | La zona horaria solo afecta a la presentación. Ajusta **Identidad operativa** en `/admin/settings` (o `APP_TIMEZONE`), no los datos: las fechas se guardan en UTC. |
+| La analítica muestra horas raras | La zona horaria solo afecta a la presentación. Ajusta **Identidad operativa** en `/admin/settings/instance` (o `APP_TIMEZONE`), no los datos: las fechas se guardan en UTC. |
 | Faltan extensiones (`php -m` no lista `mbstring` o `fileinfo`) | La app arranca, pero falla justo cuando usas respuestas con texto o adjuntos |
 
 ### 14.3 Antes de decir que algo está roto

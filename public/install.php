@@ -118,8 +118,12 @@ if ($metodo === 'POST') {
             $instalador = new Installer($dbForm);
             try {
                 // Conectar (sin base) comprueba credenciales; crear la base y
-                // aplicar esquema/seed/migraciones completan este paso.
+                // aplicar esquema/seed/migraciones completan este paso. Antes de
+                // tocar el esquema se exige una base vacía: `schema.sql` no es
+                // idempotente y sobre una instalación viva el camino es el
+                // actualizador o `database/migrate.php`.
                 $instalador->crearBase();
+                $instalador->comprobarBaseVacia();
                 $instalador->aplicarEsquema($raiz);
                 $instalador->probarConexionConBase();
 

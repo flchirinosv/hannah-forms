@@ -259,9 +259,33 @@ de Turnstile; Turnstile solo con las DOS claves de instancia puestas.
 | POST | `/admin/users/groups` | auth, admin, csrf | Grupos de un usuario (`groups[]` = lista completa; vacíos lo sacan de todos; JSON: repinta `vfUserGroups<uid>`) |
 | POST | `/admin/users/toggle` | auth, admin, csrf | Activar/desactivar usuario (no sobre sí mismo; JSON: repinta `vfUserToggle<uid>`) |
 | POST | `/admin/users/permissions` | auth, admin, csrf | Permisos extra de un usuario (`permissions[]` = lista completa; vacíos los quita; claves fuera del catálogo se descartan; JSON: repinta `vfUserPerms<uid>`) |
-| GET | `/admin/settings` | auth, admin | Ajustes de la instancia: registro público y política de revisión (`admin.access`) |
+| GET | `/admin/settings` | auth, admin | Resumen de los ajustes de la instancia con tarjetas a cada sección (`admin.access`) |
+| GET | `/admin/settings/registration` | auth, admin | Registro público y su interruptor |
+| GET | `/admin/settings/review` | auth, admin | Política de revisión de la instancia |
+| GET | `/admin/settings/instance` | auth, admin | Identidad operativa: URL pública, zona horaria e idioma |
+| GET | `/admin/settings/brand` | auth, admin | Marca: nombre, colores, logo y favicon |
+| GET | `/admin/settings/mail` | auth, admin | Correo SMTP |
+| GET | `/admin/settings/dashboard-limits` | auth, admin | Cupos por usuario del dashboard |
+| GET | `/admin/settings/uploads` | auth, admin | Límites de subida de archivos |
+| GET | `/admin/settings/turnstile` | auth, admin | Claves de Cloudflare Turnstile |
+| GET | `/admin/settings/session` | auth, admin | Sesión y cookies |
+| GET | `/admin/settings/network` | auth, admin | Red, proxy, redirecciones y cabeceras |
+| GET | `/admin/settings/webhook` | auth, admin | Webhook hacia red local |
+| GET | `/admin/health` | auth, admin | Diagnóstico de entorno, instalación y servicios; no guarda nada |
 | POST | `/admin/settings/registration` | auth, admin, csrf | Abrir/cerrar el registro público (`admin.access`, JSON: `ok`, `enabled`, `message`) |
-| POST | `/admin/settings/review` | auth, admin, csrf | Política de revisión de la instancia (`review_required`, `review_notify_email`; PRG a `/admin/settings`) |
+| POST | `/admin/settings/review` | auth, admin, csrf | Política de revisión (`review_required`, `review_notify_email`; PRG a `/admin/settings/review`) |
+| POST | `/admin/settings/instance` | auth, admin, csrf | URL pública, zona horaria e idioma (PRG a `/admin/settings/instance`) |
+| POST | `/admin/settings/brand` | auth, admin, csrf | Nombre y colores de la instancia (PRG a `/admin/settings/brand`) |
+| POST | `/admin/settings/brand/{kind}` | auth, admin, post-max, csrf | Subir logo o favicon (`kind` = `logo`/`favicon`) |
+| POST | `/admin/settings/brand/{kind}/remove` | auth, admin, csrf | Quitar logo o favicon |
+| POST | `/admin/settings/mail` | auth, admin, csrf | Guardar SMTP; la contraseña es de solo escritura |
+| POST | `/admin/settings/mail/test` | auth, admin, csrf | Enviar un correo de prueba |
+| POST | `/admin/settings/turnstile` | auth, admin, csrf | Guardar claves de Turnstile; la secret es de solo escritura |
+| POST | `/admin/settings/uploads` | auth, admin, csrf | Límites de subida |
+| POST | `/admin/settings/dashboard-limits` | auth, admin, csrf | Cupos del dashboard |
+| POST | `/admin/settings/session` | auth, admin, csrf | Hardening de sesión |
+| POST | `/admin/settings/network` | auth, admin, csrf | Red, proxy y cabeceras |
+| POST | `/admin/settings/webhook` | auth, admin, csrf | Webhook red local |
 | GET | `/admin/forms` | auth, admin | Lista global de formularios |
 | GET | `/admin/groups` | auth, admin | Grupos de roles (RBAC) |
 | POST | `/admin/groups/create` | auth, admin, csrf | Crear grupo |

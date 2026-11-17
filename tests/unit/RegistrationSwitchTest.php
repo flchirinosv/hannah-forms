@@ -379,10 +379,10 @@ class RegistrationSwitchTest
     {
         // La pantalla propia del ajuste: los de la INSTANCIA dejaron de compartir
         // el listado de usuarios, donde competían en altura con la tabla.
-        $vista = (string) file_get_contents(dirname(__DIR__, 2) . '/views/admin/settings.php');
+        $vista = (string) file_get_contents(dirname(__DIR__, 2) . '/views/admin/settings/registration.php');
         $users = (string) file_get_contents(dirname(__DIR__, 2) . '/views/admin/users.php');
 
-        assertTrue(str_contains($vista, 'id="registrationToggle"'), 'el interruptor está en /admin/settings');
+        assertTrue(str_contains($vista, 'id="registrationToggle"'), 'el interruptor está en /admin/settings/registration');
         assertFalse(
             str_contains($users, 'id="registrationToggle"'),
             'y ya no en la ficha de usuarios, que es de personas y no de la instalación'

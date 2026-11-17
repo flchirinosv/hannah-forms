@@ -60,26 +60,31 @@ try:
             and ".form-select.app-dash-sort-wide { max-width: 320px; }" in css,
             "buscador + desplegable con ancho acotado como /admin/forms")
 
-    # AD3 — las dos tarjetas de instancia y no están en usuarios.
+    # AD3 — resumen de ajustes con tarjetas que enlazan a cada sección.
     s3, set_html, _ = ah.get("/admin/settings")
     _, users_html, _ = ah.get("/admin")
-    R.check("AD3", s3 == 200 and 'id="instance"' in set_html
-            and 'action="/admin/settings/review"' in set_html
+    R.check("AD3", s3 == 200
+            and 'href="/admin/settings/review"' in set_html
+            and 'href="/admin/settings/registration"' in set_html
+            and 'href="/admin/settings/health"' in set_html
             and "Revisión de formularios" in set_html
+            and 'action="/admin/settings/review"' not in set_html
             and "Revisión de formularios" not in users_html
             and "Acceso de cualquiera" not in users_html,
-            "registro y revisión viven en /admin/settings, no en la ficha de usuarios")
+            "resumen con tarjetas; los formularios viven en su sección, no en usuarios")
 
-    # AD4 — sin admin.access: 403 y sin pestaña.
+    # AD4 — sin admin.access: 403 y sin grupos en la sidebar.
     lh = vf.Http(UL, "password123")
     s4, _, _ = lh.get("/admin/settings")
+    s4h, _, _ = lh.get("/admin/health")
     _, dash_html, _ = lh.get("/dashboard")
-    R.check("AD4", s4 == 403 and "/admin/settings" not in dash_html
-            and "Administración" not in dash_html,
-            f"status={s4}")
+    R.check("AD4", s4 == 403 and s4h == 403 and "/admin/settings" not in dash_html
+            and "Administración" not in dash_html and "Ajustes de la instancia" not in dash_html,
+            f"status={s4}/{s4h}")
 
-    # AD5 — PRG a la misma pantalla.
-    tok5 = ah.csrf(set_html)
+    # AD5 — PRG a la sección de revisión.
+    _, review_html, _ = ah.get("/admin/settings/review")
+    tok5 = ah.csrf(review_html)
     req_on = bool(re.search(r'id="reviewRequiredToggle"[^>]*\bchecked\b', set_html))
     mail_on = bool(re.search(r'id="reviewNotifyToggle"[^>]*\bchecked\b', set_html))
     s5, body5, url5 = ah.post("/admin/settings/review", {
@@ -87,7 +92,9 @@ try:
         "review_required": "1" if req_on else "0",
         "review_notify_email": "1" if mail_on else "0",
     })
-    R.ok("AD5", f"status={s5} destino={url5.split('://')[-1]} aviso={'guard' if 'Revisi' in body5 else '?'}")
+    R.check("AD5", s5 == 200 and url5.rstrip("/").endswith("/admin/settings/review")
+            and "Revisi" in body5,
+            f"status={s5} destino={url5.split('://')[-1]} aviso={'guard' if 'Revisi' in body5 else '?'}")
 
     with vf.Browser() as B:
         u = B.session(R, "admin@demo.com")
@@ -95,12 +102,21 @@ try:
             p = u.page
             u.goto("/admin")
 
-            # AD2
-            tabs = p.locator(".app-admin-nav .nav-link")
-            labels = [t.inner_text().strip() for t in tabs.all()]
-            R.check("AD2", tabs.count() == 6 and labels[-1].endswith("Ajustes de la instancia")
-                    and "/admin/settings" in (tabs.last.get_attribute("href") or ""),
-                    f"tabs={labels}")
+            # AD2 — navegación en grupos de la sidebar.
+            toggles = p.locator(".app-sidebar-group-toggle")
+            labels = [t.inner_text().strip() for t in toggles.all()]
+            admin_group = toggles.filter(has_text="Administración").first
+            active = p.locator('.app-sidebar-sublink[aria-current="page"]')
+            R.check("AD2", toggles.count() == 2
+                    and any("Administración" in x for x in labels)
+                    and any("Ajustes de la instancia" in x for x in labels)
+                    and admin_group.evaluate("e => e.parentElement.open")
+                    and not p.locator(".app-sidebar-group-toggle").filter(has_text="Ajustes de la instancia").first.evaluate("e => e.parentElement.open")
+                    and active.count() == 1
+                    and active.first.inner_text().strip() == "Usuarios"
+                    and active.first.get_attribute("href") == "/admin"
+                    and p.locator(".app-admin-nav").count() == 0,
+                    f"grupos={labels} activo={active.first.inner_text().strip() if active.count() else '?'}")
 
             # AD16 — bloque de usuario del pie de la sidebar.
             p.locator("[data-bs-target='#sidebarUserMenu']").evaluate("e => e.click()")

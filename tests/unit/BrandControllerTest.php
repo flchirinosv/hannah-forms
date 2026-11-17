@@ -154,7 +154,7 @@ class BrandControllerTest
         $halt = $this->post(['instance_name' => 'Encuestas Sur', 'instance_color' => '#AABBCC'], (int) $this->adminId);
 
         assertSame('redirect', (string) ($halt['type'] ?? ''), 'POST nativo: PRG');
-        assertSame('/admin/settings', (string) ($halt['url'] ?? ''));
+        assertSame('/admin/settings/brand', (string) ($halt['url'] ?? ''));
         assertSame('Encuestas Sur', Brand::name(), 'el nombre se guarda');
         assertSame('#aabbcc', Brand::color(), 'y el color se normaliza');
     }

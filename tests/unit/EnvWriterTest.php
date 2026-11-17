@@ -27,6 +27,10 @@ class EnvWriterTest
 
     public function tearDown(): void
     {
+        // `Env::load(..., true)` escribe en el entorno del proceso; sin esto,
+        // un `DB_NAME=vf` de estas pruebas se filtra a los tests siguientes.
+        Env::load(dirname(__DIR__, 2) . '/.env', true);
+
         foreach (glob($this->dir . '/*') ?: [] as $f) {
             @unlink($f);
         }

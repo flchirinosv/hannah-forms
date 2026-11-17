@@ -307,3 +307,35 @@ Tests: `VersionTest`, `InstallGuardTest` (versiones y lock ilegible),
 retirado y auth break-glass). `tests/browser/block_aj.py` instala, simula una
 migración pendiente, actualiza con backup, comprueba el lock y cubre no-admin y
 mantenimiento. Suite completa: **1426 tests, 0 fallidos**.
+
+## Instalador: bases no vacías y permisos de creación (2026-11-10)
+
+El instalador web se podía usar sobre una base que ya tenía una instalación y
+fallaba con un `1061 Duplicate key name 'idx_fields_form_position'`; el mensaje
+no decía que `schema.sql` no es idempotente ni cuál era el camino correcto.
+Además, con un usuario sin permiso global de creación, el `CREATE DATABASE`
+respondía un `1044` que tampoco explicaba cómo resolverlo.
+
+- **`Installer::comprobarBaseVacia()` se ejecuta antes de `aplicarEsquema()`** y
+  cuenta las tablas de `information_schema`. Si hay alguna, se detiene: el
+  instalador es solo para una base vacía y el mensaje manda a `/update.php` o
+  `php database/migrate.php`. No se hizo `schema.sql` idempotente a propósito:
+  las `CREATE INDEX IF NOT EXISTS` de las migraciones ya cubren la actualización,
+  y abrir el instalador sobre una instalación viva invita a pisar el flujo de
+  backup y versiones.
+- **`database/migrate.php` regulariza el marcador que falte**: una instalación
+  por terminal (schema + seed + create-admin) nunca pasó por el asistente y no
+  tenía `storage/installed.lock`, así que `/update.php` la mandaba a
+  `/install.php` y el instalador, ya endurecido, la rechazaba por tener tablas.
+  Tras aplicar las migraciones, si no hay lock y existe un admin activo, lo crea
+  con `Version::current()` y la última migración de la tabla `migrations`. No
+  reescribe un lock existente ni toca la base; sin admin solo avisa y deja el
+  paso pendiente.
+- **El `1044` de `crearBase()` se traduce** con `errorCreacionBase()`: nombra la
+  base y el usuario, pide crear la base y conceder `ALL PRIVILEGES`, y conserva
+  el detalle real de MariaDB. La conexión con `dbname` recibe el mismo consejo.
+- La vista del paso base avisa de que solo sirve una base vacía, y el manual
+  (§3.0) trae el `CREATE DATABASE` + `GRANT` de ejemplo. Las pruebas funcionales
+  ganan AJ5a (base con tablas) y AJ5b (usuario sin privilegio).
+
+Tests: 2 en `InstallerTest` (rechazo de base con tablas y traducción del 1044).

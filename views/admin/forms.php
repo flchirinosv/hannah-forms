@@ -25,7 +25,6 @@ $filtroQs = static function (array $cambios) use ($filtros): string {
 ?>
 <div class="container-fluid px-lg-4">
     <?= View::partial('admin/_page_head', [
-        'active'   => 'forms',
         'icon'     => 'fa-clipboard-list',
         'title'    => 'Todos los formularios',
         'subtitle' => 'Vista global de formularios de todos los usuarios.',

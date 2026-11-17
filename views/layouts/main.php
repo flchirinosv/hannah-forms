@@ -62,6 +62,18 @@ if (($currentUser['role_name'] ?? '') === 'admin') {
                 <?= View::brandLogo('app-logo') ?>
                 <span class="app-sidebar-label fw-bold"><?= View::escape($appName) ?></span>
             </a>
+            <?php
+            $vfAdminItems = array_filter(
+                \App\Core\AdminNavigation::adminItems(),
+                static fn (array $item): bool => $currentUser && \App\Core\Auth::can($item['permission'])
+            );
+            $vfSettingsItems = array_filter(
+                \App\Core\AdminNavigation::settingsItems(),
+                static fn (array $item): bool => $currentUser && \App\Core\Auth::can($item['permission'])
+            );
+            $vfAdminActive = \App\Core\AdminNavigation::adminActiveKey($currentPath);
+            $vfSettingsActive = \App\Core\AdminNavigation::settingsActiveKey($currentPath);
+            ?>
             <ul class="nav flex-column app-sidebar-nav">
                 <?php // Cada enlace se enseña solo si su destino le va a dejar pasar.
                       // El caso que motivó el gate: `approver` tiene `dashboard.view`
@@ -77,8 +89,59 @@ if (($currentUser['role_name'] ?? '') === 'admin') {
                 <?php if ($currentUser && \App\Core\Auth::can('forms.review')): ?>
                 <li class="nav-item"><a class="nav-link <?= $currentPath === '/review' ? 'active' : '' ?>" href="/review"><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i><span class="app-sidebar-label">Revisión</span></a></li>
                 <?php endif; ?>
-                <?php if ($currentUser && \App\Core\Auth::can('admin.access')): ?>
-                <li class="nav-item"><a class="nav-link <?= str_starts_with($currentPath, '/admin') ? 'active' : '' ?>" href="/admin"><i class="fa-solid fa-user-gear" aria-hidden="true"></i><span class="app-sidebar-label">Administración</span></a></li>
+                <?php if ($vfAdminItems !== []): ?>
+                <li class="nav-item app-sidebar-group">
+                    <details<?= $vfAdminActive !== null ? ' open' : '' ?>>
+                        <summary class="app-sidebar-group-toggle<?= $vfAdminActive !== null ? ' active' : '' ?>">
+                            <i class="fa-solid fa-user-gear" aria-hidden="true"></i>
+                            <span class="app-sidebar-label">Administración</span>
+                            <i class="fa-solid fa-chevron-down app-sidebar-group-caret" aria-hidden="true"></i>
+                        </summary>
+                        <ul class="list-unstyled app-sidebar-subnav">
+                            <?php foreach ($vfAdminItems as $vfKey => $vfItem): ?>
+                            <li>
+                                <a class="app-sidebar-sublink <?= $vfAdminActive === $vfKey ? 'active' : '' ?>" href="<?= View::escape($vfItem['path']) ?>" title="<?= View::escape($vfItem['label']) ?>"<?= $vfAdminActive === $vfKey ? ' aria-current="page"' : '' ?>>
+                                    <i class="fa-solid <?= View::escape($vfItem['icon']) ?>" aria-hidden="true"></i>
+                                    <span><?= View::escape($vfItem['label']) ?></span>
+                                </a>
+                            </li>
+                            <?php endforeach; ?>
+                        </ul>
+                    </details>
+                </li>
+                <?php endif; ?>
+                <?php if ($vfSettingsItems !== []): ?>
+                <li class="nav-item app-sidebar-group">
+                    <details<?= $vfSettingsActive !== null ? ' open' : '' ?>>
+                        <summary class="app-sidebar-group-toggle<?= $vfSettingsActive !== null ? ' active' : '' ?>">
+                            <i class="fa-solid fa-sliders" aria-hidden="true"></i>
+                            <span class="app-sidebar-label">Ajustes de la instancia</span>
+                            <i class="fa-solid fa-chevron-down app-sidebar-group-caret" aria-hidden="true"></i>
+                        </summary>
+                        <ul class="list-unstyled app-sidebar-subnav">
+                            <?php foreach (\App\Core\AdminNavigation::settingsGroups() as $vfGroup): ?>
+                                <?php
+                                $vfGroupKeys = array_values(array_filter(
+                                    $vfGroup['keys'],
+                                    static fn (string $key): bool => isset($vfSettingsItems[$key])
+                                ));
+                                ?>
+                                <?php if ($vfGroupKeys === []) { continue; } ?>
+                                <?php if ($vfGroup['title'] !== ''): ?>
+                                <li class="app-sidebar-subgroup-title"><?= View::escape($vfGroup['title']) ?></li>
+                                <?php endif; ?>
+                                <?php foreach ($vfGroupKeys as $vfKey): $vfItem = $vfSettingsItems[$vfKey]; ?>
+                                <li>
+                                    <a class="app-sidebar-sublink <?= $vfSettingsActive === $vfKey ? 'active' : '' ?>" href="<?= View::escape($vfItem['path']) ?>" title="<?= View::escape($vfItem['label']) ?>"<?= $vfSettingsActive === $vfKey ? ' aria-current="page"' : '' ?>>
+                                        <i class="fa-solid <?= View::escape($vfItem['icon']) ?>" aria-hidden="true"></i>
+                                        <span><?= View::escape($vfItem['label']) ?></span>
+                                    </a>
+                                </li>
+                                <?php endforeach; ?>
+                            <?php endforeach; ?>
+                        </ul>
+                    </details>
+                </li>
                 <?php endif; ?>
             </ul>
             <?php if ($currentUser && \App\Core\Auth::can('forms.create')): ?>

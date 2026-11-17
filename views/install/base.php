@@ -23,7 +23,9 @@ $actual = 'base';
 <h2 class="h5 mb-3">Conexión a la base de datos</h2>
 <p class="text-secondary small">
     Si la base no existe, el instalador la crea. El usuario necesita permiso para
-    crear bases y tablas.
+    crear bases y tablas. Solo se puede instalar sobre una base <strong>vacía</strong>:
+    si ya tiene tablas, el asistente se detiene y hay que actualizar con
+    <code>/update.php</code> o <code>php database/migrate.php</code>.
 </p>
 
 <?php if ($errores !== []): ?>

@@ -14,7 +14,7 @@ El *por qué* de cada cambio está archivado en `docs/decisiones.md`.
 
 ## Comandos
 
-- Suite completa: `php scripts/test.php` → 135 archivos, 1426 métodos, ~12 min;
+- Suite completa: `php scripts/test.php` → 136 archivos, 1436 métodos, ~12 min;
   sale 1 solo si hay `Fallidos` o `Errores`.
 - Un test: `php scripts/test.php --filter <substring del NOMBRE DEL MÉTODO>` (con
   espacio, no `--filter=`). Casa por **nombre de método**, no de clase: un filtro
@@ -24,7 +24,10 @@ El *por qué* de cada cambio está archivado en `docs/decisiones.md`.
 - BD desde cero: `mysql < database/schema.sql` y luego
   `mysql < database/seed.sql` (crea **roles + matriz de permisos**, nunca usuarios
   ni hashes). BD existente: `php database/migrate.php` (`--status`); **no**
-  vuelvas a correr `schema.sql` sobre una BD con datos.
+  vuelvas a correr `schema.sql` sobre una BD con datos. Ese comando también crea
+  `storage/installed.lock` si falta y ya hay un admin activo: sin el marcador,
+  `/update.php` redirige a `/install.php` y el instalador rechaza la base con
+  tablas.
 - Primer admin: `ADMIN_PASSWORD=una-clave-larga php scripts/create-admin.php`
   (también `--password-stdin` o prompt sin eco; **`--password=` está rechazado**,
   queda en el historial del shell y en `ps`).
@@ -55,8 +58,8 @@ receta de migración idempotente; los commands `/test`, `/migrate` y
   depender de columnas que la migración todavía no ha creado.
 - Autoload PSR-4 propio `App\` → `app/` (`config/autoload.php`): `Controllers` (14),
   `Core` (el middleware vive en `Core/Middleware/Middleware.php`), `Models` (11),
-  `Services` (25), `lang/{es,en}.php`.
-  `views/` = 84 plantillas y partials con `View` (veintiocho con prefijo `_`, sin ruta
+  `Services` (26), `lang/{es,en}.php`.
+  `views/` = 95 plantillas y partials con `View` (veintisiete con prefijo `_`, sin ruta
   propia: se pintan dentro de otra); `public/assets/js/` = `builder`, `fill`,
   `dashboard`, `analytics`, `app`, `print` + 3 librerías vendorizadas.
 - **Los recuentos de este fichero se miden, no se recuerdan**:
@@ -101,7 +104,7 @@ receta de migración idempotente; los commands `/test`, `/migrate` y
 - Los asserts (`assertTrue`, `assertEquals`, `assertSame`, `assertNull`,
   `assertNotNull`, `assertArrayHasKey`, `assertFalse`, `fail`) los **define**
   `scripts/test.php`, así que un archivo de test **no corre directo**.
-- **75 de los 135 archivos tocan la BD real** (los que llaman
+- **75 de los 136 archivos tocan la BD real** (los que llaman
   `Database::getInstance`): necesitan `pdo_mysql` + `mbstring` y MariaDB con el
   esquema de `.env`. Crean datos temporales (`@test.local`, tablas `_db_test*`) y
   se auto-limpian.
@@ -1119,10 +1122,10 @@ receta de migración idempotente; los commands `/test`, `/migrate` y
   está antes de los modales: anidarlo dentro de algo oculto no cambia nada de lo que
   se ve, y por eso el fallo parecía del modal y no de la vista. **Cuando algo se ve
   pero no funciona, comprueba que lo que se movió estaba vacío.**
-- `ViewStructureTest` recorre las 84 vistas como el parser del navegador: ninguna
+- `ViewStructureTest` recorre las 95 vistas como el parser del navegador: ninguna
   etiqueta sin cerrar, y **ningún `.modal` dentro de otro elemento** (todo lo que lo
   contiene está oculto, por definición casi). Los dos tests llevan guard
-  anti-vacío —`count($vistas) >= 50` (hay 84), `> 1800` aperturas vistas y
+  anti-vacío —`count($vistas) >= 50` (hay 95), `> 1800` aperturas vistas y
   `>= 6` modales encontrados—
   porque un test de estructura que no recorre pasa verde por construcción, y así
   pasó al escribirlo (`foreach` sobre el `int` de `preg_match_all`).
@@ -1152,17 +1155,38 @@ receta de migración idempotente; los commands `/test`, `/migrate` y
   `space-between` en el contenedor, al envolver la fila de acciones caía al borde
   izquierdo. Lo ata
   `FormFichaLayoutTest::testLosCamposDelPanelSeDistinguenYLosLabelsVanEnNegrita`.
-- **Las tres filas de botones del panel miden lo mismo y van a la derecha.** La
-  de cabecera (`.app-head-actions`, ya existía), la sub-navegación de `/admin`
-  (`.app-admin-nav`: son `nav-link` de un `nav-pills`, no `.btn`, y estaban
-  sueltas a la izquierda) y el pie de los modales
-  (`.modal-footer .btn`, donde un «Cancelar» de 38px convivía con el CTA de
-  44). Las tres toman `min-height: var(--vf-btn-cta-h)` + radio 12; la
-  nav de `/admin` añade `justify-content: flex-end`, **resetado a `flex-start`
-  en móvil** porque con `overflow-x: auto` un `flex-end` deja los primeros
-  destinos fuera del alcance del scroll. Lo atan
-  `ContentButtonsMobileTest::testLaSubNavegacionDeAdminVisteComoUnBotonDeCabecera`
-  y `FormFichaLayoutTest::testElPieDeLosModalesUnificaLosBotones`.
+- **La navegación del panel es de la SIDEBAR, no una fila de píldoras por
+  pantalla.** «Administración» y «Ajustes de la instancia» son dos grupos
+  `<details>` (nativos, sin JS) con sus subenlaces; el grupo activo llega `open`
+  y el subitem activo lleva `aria-current="page"`. Un `<summary>` **no navega**:
+  solo despliega. El mapa único es `App\Core\AdminNavigation`
+  (`adminItems()`, `settingsItems()`, `settingsGroups()`,
+  `adminActiveKey()`, `settingsActiveKey()`); la sidebar y el resumen de ajustes
+  leen de ahí, y las secciones no repiten la navegación. `adminActiveKey('/admin')`
+  es exacto: `/admin/settings...` no puede marcar «Usuarios». Lo atan
+  `AdminNavigationTest` y `SidebarLayoutTest`.
+- **Los ajustes tienen un resumen y una URL por sección.** `/admin/settings` es
+  el índice con tarjetas que enlazan; los formularios viven en
+  `/admin/settings/{registration,review,instance,brand,mail,dashboard-limits,uploads,turnstile,session,network,webhook}`.
+  No hay ruta dinámica `{section}` (el smoke de rutas solo resuelve `{id}`,
+  `{sid}` y `{slug}`). `settingsSections()` excluye el resumen (destino del
+  grupo) y la salud (pantalla operativa): resuelve el activo y enumera las
+  vistas. La sub-navegación horizontal se retiró porque duplicaba la sidebar;
+  los POST no cambian y sus PRG vuelven a su sección, no al resumen. Lo ata
+  `AdminSettingsPageTest`.
+- **«Salud del sitio» es `/admin/health`, no una sección de ajustes**: no guarda
+  nada y se pinta con `App\Services\SiteHealth::check()`. No expone secretos ni
+  hashes (solo `isConfigured()`/`passwordStored()`); un diagnóstico que no se
+  puede leer no sirve.
+- **Las dos filas de botones del panel miden lo mismo.** La de cabecera
+  (`.app-head-actions`) y el pie de los modales (`.modal-footer .btn`) toman
+  `min-height: var(--vf-btn-cta-h)` + radio 12. Lo atan
+  `ContentButtonsMobileTest` y
+  `FormFichaLayoutTest::testElPieDeLosModalesUnificaLosBotones`.
+- **`views/admin/_page_head.php` ya NO emite la sub-navegación.** Las píldoras
+  de `/admin` (`views/admin/_nav.php`) se retiraron; el partial de cabecera solo
+  pinta título, subtítulo y `.app-head-actions`, y no recibe `$active`. Las
+  secciones de ajustes tampoco repiten la navegación: está solo en la sidebar.
 - **El pie del modal NO se acota a `.app-content`** (selector `.modal-footer .btn`
   a secas, y el test lo comprueba con un `assertFalse` sobre el CSS viejo): el
   diálogo de confirmación `#vfConfirm` es hijo directo de `<body>`, así que con el
@@ -1421,6 +1445,12 @@ receta de migración idempotente; los commands `/test`, `/migrate` y
   con esquema más nuevo. No se adivina: se muestra qué desplegar.
 - **`?force` ya no existe**: una instalación marcada responde 403 en
   `/install.php` salvo `?paso=listo`; reinstalar exige borrar el lock a mano.
+- **El instalador web no toca una base con tablas**: `Installer::comprobarBaseVacia()`
+  se llama entre `crearBase()` y `aplicarEsquema()`, porque `schema.sql` usa
+  `CREATE INDEX` plano y sobre una instalación viva responde 1061. El mensaje
+  manda a `/update.php` o `database/migrate.php`. Un 1044 al crear la base se
+  traduce a la instrucción de crear la BD y conceder `ALL PRIVILEGES`; el detalle
+  real de MariaDB se conserva.
 - La pantalla de estado se pinta con `views/update/index.php`; el aviso del panel
   (`views/layouts/main.php`) solo sale para `role_name === 'admin'` y está envuelto
   en `try/catch` para no romper el dashboard. Logs: `instance.update` e
@@ -2019,7 +2049,7 @@ probando la rama equivocada).
 - `docs/manual-usuario.md`: manual de instalación y uso (para quien opera la
   instancia). Escrito contra el código: si necesitas saber cómo funciona algo,
   **mira el código y actualiza el manual**, no al revés.
-- `docs/pruebas-funcionales.md`: 650 comprobaciones manuales en 36 bloques (A–Z, AA,
+- `docs/pruebas-funcionales.md`: 654 comprobaciones manuales en 36 bloques (A–Z, AA,
    las regresiones R, la tanda visual S, las acciones sin recarga T, el
    diálogo de confirmación con el alta de la allowlist U, la pantalla de
    participantes V, el identificador de la lista W, el filtro de la analítica

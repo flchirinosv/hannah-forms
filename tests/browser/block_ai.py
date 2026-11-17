@@ -26,7 +26,7 @@ def clear():
 
 
 def token():
-    return ah.csrf(ah.get("/admin/settings")[1])
+    return ah.csrf(ah.get("/admin/settings/turnstile")[1])
 
 
 def save(data, follow=True):
@@ -48,14 +48,14 @@ env_mode = os.stat(ENV).st_mode
 saved = {k: getv(k) for k in KEYS}
 try:
     clear()
-    s1, h1, _ = ah.get("/admin/settings")
+    s1, h1, _ = ah.get("/admin/settings/turnstile")
     R.check("AI1", s1 == 200 and "Anti-bot (Cloudflare Turnstile)" in h1
             and 'name="turnstile_site_key"' in h1 and 'name="turnstile_secret"' in h1
             and 'action="/admin/settings/turnstile"' in h1 and "Sin configurar" in h1,
             "tarjeta anti-bot sin configurar")
 
     s2, h2, _ = save({"turnstile_site_key": "site-" + "a" * 20, "turnstile_secret": "secret-" + "b" * 20})
-    h2b = ah.get("/admin/settings")[1]
+    h2b = ah.get("/admin/settings/turnstile")[1]
     R.check("AI2", s2 == 200 and "Claves de Turnstile actualizadas." in h2
             and "Configurado" in h2b and getv("instance_turnstile_site_key") == "site-" + "a" * 20,
             f"status={s2}")
@@ -67,14 +67,14 @@ try:
 
     before4 = {k: getv(k) for k in KEYS}
     s4, h4, _ = save({"turnstile_site_key": "site-" + "a" * 20, "turnstile_secret": ""})
-    h4b = ah.get("/admin/settings")[1]
+    h4b = ah.get("/admin/settings/turnstile")[1]
     R.check("AI4", s4 == 200 and "Claves de Turnstile actualizadas." in h4
             and "guardada" in h4b and {k: getv(k) for k in KEYS} == before4,
             "secret intacta al guardar solo site")
 
     # AI5 — borrar la secret; sin secret en .env no puede quedar medio configurado.
     s5, h5, _ = save({"turnstile_site_key": "site-" + "a" * 20, "turnstile_secret": "", "clear_secret": "1"})
-    h5b = ah.get("/admin/settings")[1]
+    h5b = ah.get("/admin/settings/turnstile")[1]
     R.check("AI5", s5 == 200 and "necesita la site key Y la secret key" in h5 and "guardada" in h5b
             and getv("instance_turnstile_secret_key") is not None,
             f"status={s5} alertas={alertas(h5)}")
@@ -95,7 +95,7 @@ try:
     # AI8 — ambas en blanco + borrar: sin filas y vuelve al .env.
     save({"turnstile_site_key": "site-x", "turnstile_secret": "secret-x"})
     s8, h8, _ = save({"turnstile_site_key": "", "turnstile_secret": "", "clear_secret": "1"})
-    h8b = ah.get("/admin/settings")[1]
+    h8b = ah.get("/admin/settings/turnstile")[1]
     R.check("AI8", s8 == 200 and getv("instance_turnstile_site_key") is None and getv("instance_turnstile_secret_key") is None
             and "Sin configurar" in h8b,
             "ambas borradas")
@@ -105,7 +105,7 @@ try:
     save({"turnstile_site_key": "site-final", "turnstile_secret": secreto})
     guardada = getv("instance_turnstile_secret_key")
     R.check("AI9", guardada is not None and guardada != secreto and secreto not in guardada
-            and len(guardada) > 40 and "guardada" in ah.get("/admin/settings")[1],
+            and len(guardada) > 40 and "guardada" in ah.get("/admin/settings/turnstile")[1],
             f"largo={len(guardada or '')} contiene_plano={secreto in (guardada or '')}")
 
     # AI10 — sin APP_KEY no se guarda la secret (ni la site de la tanda).
@@ -129,7 +129,7 @@ try:
     # AI12 — camino nativo (PRG).
     clear()
     s12, _, _ = save({"turnstile_site_key": "native-site", "turnstile_secret": "native-secret"}, follow=False)
-    h12 = ah.get("/admin/settings")[1]
+    h12 = ah.get("/admin/settings/turnstile")[1]
     R.check("AI12", s12 == 302 and getv("instance_turnstile_site_key") == "native-site"
             and "Configurado" in h12,
             f"nativo {s12}")

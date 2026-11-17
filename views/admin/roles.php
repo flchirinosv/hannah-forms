@@ -46,7 +46,6 @@ $sectionTitle = static fn(string $prefix): string => (string) ($sectionLabels[$p
 ?>
 <div class="container-fluid px-lg-4">
     <?= View::partial('admin/_page_head', [
-        'active'   => 'roles',
         'icon'     => 'fa-key',
         'title'    => 'Permisos por rol',
         'subtitle' => 'Cada rol tiene una lista de permisos; cada persona hereda los de su rol'

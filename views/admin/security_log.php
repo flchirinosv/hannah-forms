@@ -17,7 +17,6 @@ $filtroQs = static function () use ($event, $q): string {
 ?>
 <div class="container-fluid px-lg-4">
     <?= View::partial('admin/_page_head', [
-        'active'   => 'security_log',
         'icon'     => 'fa-shield-halved',
         'title'    => 'Log de seguridad',
         'subtitle' => 'Eventos de autenticación, CSRF, rate limits, webhooks bloqueados, subidas denegadas y cambios administrativos.',

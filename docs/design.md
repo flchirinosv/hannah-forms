@@ -356,7 +356,7 @@ El panel se envuelve en un shell de dos columnas: `.app-shell` contiene el
 `.app-content` (barra superior móvil + `main` + pie).
 
 - **Una sola superficie de navegación.** En `lg+` el `<aside>` es una columna
-  fija (`position: sticky; top: 0; height: 100vh`, 260px) y por debajo se
+  fija (`position: sticky; top: 0; height: 100vh`, 272px) y por debajo se
   comporta como cajón que entra desde la izquierda. El salto lo trae Bootstrap
   (`offcanvas-lg`): sin JS propio, sin `localStorage` y sin scroll-lock casero.
 - **El `position` va dentro de su media query.** Bootstrap posiciona el cajón
@@ -376,6 +376,13 @@ El panel se envuelve en un shell de dos columnas: `.app-shell` contiene el
   cabecera queda **sin costura**. El botón «Nuevo formulario` es blanco con texto
   índigo, y la insignia de rol usa el badge claro por defecto. Lo ata
   `SidebarLayoutTest::testLaSidebarEsOscuraConTextoClaro`.
+- **Los rótulos largos de la sidebar no se parten en dos líneas.** Los nombres de
+  los grupos y de los subenlaces (por ejemplo «Revisión de formularios») llevan
+  `flex: 1 1 auto`, `min-width: 0`, `overflow: hidden`, `text-overflow:
+  ellipsis` y `white-space: nowrap`: sin `min-width: 0` el flex item no encoge
+  por debajo de su contenido y el texto vuelve a partirse. Los subenlaces
+  guardan el rótulo completo en `title`. Lo ata
+  `SidebarLayoutTest::testLosRotulosLargosDeLaSidebarNoSePartanEnDosLineas`.
 - **La sidebar conserva su texto en móvil.** Las etiquetas del menú, el botón
   «Nuevo formulario» y el bloque de usuario **no** se ocultan al abrir el cajón:
   un cajón con solo iconos parece roto y no dice a qué lleva cada entrada. (Lo
@@ -414,24 +421,19 @@ El panel se envuelve en un shell de dos columnas: `.app-shell` contiene el
   no lo soporte (Chrome < 105, Firefox < 121, Safari < 15.4) el bloque se ignora
   y los botones conservan su texto, que es la degradación buena. Lo ata
   `ContentButtonsMobileTest`.
-- **La sub-navegación de `/admin` es la fila de acciones de su cabecera.**
-  Usuarios, Grupos de roles, Roles y permisos, Log de seguridad y Formularios son
-  `.nav-link` de un `nav-pills`, no `.btn`, así que no las alcanzaba ni la regla
-  de `.app-head-actions` (convivían a 40px/radio 6/peso 400 frente a los
-  44px/radio 12/peso 600 de la cabecera). `.app-admin-nav .nav-link` las viste con
-  las mismas métricas del botón de cabecera (alto `--vf-btn-cta-h`, radio 12,
-  peso 600, 16px) y con el par de Bootstrap: la inactiva como
-  `btn-outline-secondary` (contorno `secondary`) y la activa rellena de
-  `--vf-primary`, como el CTA. En móvil **conservan icono y rótulo** (un icono
-  suelto no dice a dónde lleva cada uno de los cinco destinos) y la fila se
-  desplaza en horizontal en una sola línea (`overflow-x: auto`) en vez de
-  partirse en dos o tres. La fila va **pegada a la derecha** con
-  `justify-content: flex-end`, **resetado a `flex-start` en móvil**: con
-  `overflow-x: auto`, un `flex-end` deja los primeros destinos fuera del alcance
-  del scroll. Desde Fase 1 la sub-navegación la emite la cabecera
-  compartida `views/admin/_page_head.php` (ver §3.12). Lo atan
-  `ContentButtonsMobileTest::testLaSubNavegacionDeAdminVisteComoUnBotonDeCabecera`
-  y `testLaSubNavegacionDeAdminConservaSusRotulos`.
+- **La navegación del panel vive en la SIDEBAR, no en una fila de píldoras por
+  pantalla.** «Administración» y «Ajustes de la instancia» son dos grupos
+  `<details>` nativos (sin JS) con subenlaces; el grupo activo llega `open` y el
+  subitem activo lleva `aria-current="page"`. El mapa único es
+  `App\Core\AdminNavigation`, que leen la sidebar y el resumen de ajustes; las
+  secciones no repiten la navegación. `adminActiveKey('/admin')` es exacto, así
+  que `/admin/settings...` no marca «Usuarios» (ver §3.12).
+- **Las secciones de ajustes no repiten la navegación.** La sub-navegación
+  horizontal (`.app-settings-nav`) se retiró junto con
+  `views/admin/_settings_subnav.php`: duplicaba en cada sección los destinos que
+  ya están en la sidebar. Lo atan
+  `ContentButtonsMobileTest::testLaNavegacionDeAjustesViveSoloEnLaSidebar`
+  y `testLasSeccionesDeAjustesNoRepitenLaNavegacion`.
 - **La fila de acciones de la cabecera es una sola** (`.app-head-actions`) y la
   comparten el dashboard, la ficha, el builder, el listado de respuestas, la
   analítica y las pantallas de administración (usuarios, formularios, log de
@@ -495,21 +497,20 @@ de **Supabase**. No se toca la marca (degradado violeta de `.app-navbar` /
 no era el color, era la densidad y la jerarquía.
 
 - **Una sola cabecera por pantalla.** Las cinco vistas pintan título, subtítulo
-  y la fila de acciones con `views/admin/_page_head.php`, que además incluye la
-  sub-navegación (`admin/_nav`). Antes cada vista repetía su propio
-  `d-flex … mb-4` y con el tiempo divergieron (unas con `align-items-center`,
-  otras sin acciones). El partial es la única fuente: si cambia el reparto
-  título/acciones, cambia en las cinco a la vez.
+  y la fila de acciones con `views/admin/_page_head.php`. Antes cada vista
+  repetía su propio `d-flex … mb-4` y con el tiempo divergieron (unas con
+  `align-items-center`, otras sin acciones). El partial es la única fuente: si
+  cambia el reparto título/acciones, cambia en las cinco a la vez. La
+  sub-navegación de `/admin` **ya no** la emite la cabecera: las píldoras se
+  retiraron y la navegación es de la sidebar.
 - **`app-head-actions` es el contrato de la fila de acciones** (ver §3.11): el
   partial es quien la emite, así que las vistas ya no llevan esa clase suelta.
   Lo ata `FormFichaLayoutTest`.
-- **La sub-navegación conserva sus rótulos en móvil.** Los seis destinos
-  (Usuarios, Grupos de roles, Roles y permisos, Log de seguridad, Formularios,
-  Ajustes de la instancia) llevan icono **y** texto en todas las franjas; en
-  móvil la fila se desplaza en horizontal en una sola línea en vez de partirse en
-  tres o quedarse en iconos sueltos (un icono sin rótulo no dice a dónde lleva).
-  Lo ata
-  `ContentButtonsMobileTest::testLaSubNavegacionDeAdminConservaSusRotulos`.
+- **La navegación conserva sus rótulos en móvil.** Administración y Ajustes de
+  la instancia se despliegan en la sidebar con icono **y** texto en todas las
+  franjas; un icono suelto no dice a dónde lleva. En móvil la sidebar es un
+  cajón y los subenlaces mantienen su etiqueta. Lo atan
+  `SidebarLayoutTest` y `AdminNavigationTest`.
 - **La densidad se resuelve con jerarquía, no con menos datos.** La tabla de
   usuarios lleva 8 columnas: en móvil se convierte en tarjetas apiladas
   (`.app-admin-table`) en vez de obligar a un scroll horizontal de 1100px. Cada
@@ -536,11 +537,19 @@ no era el color, era la densidad y la jerarquía.
   contenedor en línea se oculta solo después de mover. La alternativa —una copia
   dentro del modal y otra fuera— serían dos sitios que se separan y un
   `<noscript>` que solo tapa la copia duplicada.
-- **Los ajustes de la INSTANCIA tienen pantalla propia (`/admin/settings`).** El
-  registro público y la política de revisión dejaron de compartir el listado de
-  usuarios, donde competían en altura sin ser de esa pantalla. La pestaña va con
-  `admin.access` (el permiso del panel), no `admin.users`: abrir el registro o
-  activar la revisión no toca la cuenta de nadie. Lo ata `AdminSettingsPageTest`.
+- **Los ajustes de la INSTANCIA son un resumen con una pantalla por sección.**
+  El registro público y la política de revisión dejaron de compartir el listado
+  de usuarios, donde competían en altura sin ser de esa pantalla. `/admin/settings`
+  es el índice de tarjetas que enlazan a `/admin/settings/{registration,review,instance,brand,mail,dashboard-limits,uploads,turnstile,session,network,webhook}`;
+  no hay ruta dinámica y los POST siguen siendo los de siempre, con PRG a su
+  sección. `AdminNavigation::settingsSections()` (excluye el resumen y la salud)
+  resuelve el activo y enumera las vistas; la navegación visible está solo en la
+  sidebar. Todo va con `admin.access` (el permiso del panel), no `admin.users`:
+  abrir el registro o activar la revisión no toca la cuenta de nadie. Lo ata
+  `AdminSettingsPageTest`.
+- **«Salud del sitio» es una pantalla operativa, no un ajuste.**
+  `/admin/health` no guarda nada; pinta `SiteHealth::check()` en grupos
+  (entorno, instalación, servicios) y no expone secretos ni hashes.
 - **La tarjeta de un grupo tiene cabecera-resumen, es plegable, y «lo que otorga»
   va al cuerpo.** El resumen (nombre, insignias de roles/miembros y el borrado)
   lo pinta `views/admin/_group_summary.php`; guardar sin recarga repinta ESE

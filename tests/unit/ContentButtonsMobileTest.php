@@ -76,94 +76,43 @@ class ContentButtonsMobileTest
         );
     }
 
-    public function testLaSubNavegacionDeAdminConservaSusRotulos(): void
+    public function testLaNavegacionDeAjustesViveSoloEnLaSidebar(): void
     {
-        // La sub-navegación de `/admin` son varios destinos: un icono suelto no
-        // dice a dónde lleva cada uno, así que conserva icono Y rótulo en todas
-        // las franjas. Para no partirse en dos o tres líneas ni comerse media
-        // pantalla, en móvil se desplaza en horizontal en una sola línea y el
-        // texto no se colapsa (lo contrario de la regla de los botones).
-        assertSame(
-            1,
-            preg_match(
-                '#\.app-admin-nav\s*\{[^}]*overflow-x:\s*auto#s',
-                self::css()
-            ),
-            'la sub-navegación de /admin se desplaza en horizontal en móvil'
+        // La fila de píldoras se retiró: repetía en cada sección la navegación
+        // que ya está en la sidebar. Si volviera el CSS sin el partial (o al
+        // revés), quedaría una superficie muerta que ningún test de PHP notaría.
+        assertFalse(
+            str_contains(self::css(), '.app-settings-nav'),
+            'no queda CSS de la sub-navegación horizontal de ajustes'
         );
-        assertSame(
-            1,
-            preg_match(
-                '#\.app-admin-nav \.nav-link\s*\{[^}]*white-space:\s*nowrap#s',
-                self::css()
-            ),
-            'los rótulos de la sub-navegación no se parten'
-        );
-        assertSame(
-            0,
-            preg_match('#\.app-admin-nav \.nav-link:has\([^)]*\)\s*\{[^}]*font-size:\s*0#s', self::css()),
-            'la sub-navegación de /admin ya NO colapsa su texto'
+        assertFalse(
+            is_file(dirname(__DIR__, 2) . '/views/admin/_settings_subnav.php'),
+            'el partial de la sub-navegación de ajustes se ha eliminado'
         );
 
-        // Sin rótulo en las píldoras, «conserva sus rótulos» no comprobaría nada.
-        $nav = (string) file_get_contents(dirname(__DIR__, 2) . '/views/admin/_nav.php');
+        $layout = (string) file_get_contents(dirname(__DIR__, 2) . '/views/layouts/main.php');
         assertTrue(
-            str_contains($nav, 'app-admin-nav') && str_contains($nav, 'fa-solid')
-                && str_contains($nav, 'View::escape($item[1])'),
-            'las píldoras de /admin traen icono Y rótulo dentro de app-admin-nav'
+            str_contains($layout, 'app-sidebar-sublink')
+                && str_contains($layout, 'AdminNavigation::settingsGroups()'),
+            'la sidebar sigue pintando todos los destinos de ajustes'
         );
     }
 
-    public function testLaSubNavegacionDeAdminVisteComoUnBotonDeCabecera(): void
+    public function testLasSeccionesDeAjustesNoRepitenLaNavegacion(): void
     {
-        // El dueño pidió que la fila de pestañas de /admin (Usuarios, Grupos de
-        // roles, Roles y permisos, Log de seguridad, Formularios, Ajustes de la
-        // instancia) no conviva con
-        // el resto de cabeceras a otro tamaño: son `.nav-link`, no `.btn`, así
-        // que ni `.app-head-actions` ni la regla de colapso las visten. Deben
-        // tomar las MISMAS métricas del botón de cabecera; si esta regla cae,
-        // vuelven a 40px/radio 6/peso 400 sin que nada más lo note.
-        assertSame(
-            1,
-            preg_match(
-                '#\.app-admin-nav \.nav-link\s*\{[^}]*min-height:\s*var\(--vf-btn-cta-h\)[^}]*border-radius:\s*12px[^}]*font-size:\s*1rem[^}]*font-weight:\s*600#s',
-                self::css()
-            ),
-            'la sub-navegación de /admin toma el alto, el radio y el peso del botón de cabecera'
-        );
+        $vistas = glob(dirname(__DIR__, 2) . '/views/admin/settings/*.php') ?: [];
+        $vistas[] = dirname(__DIR__, 2) . '/views/admin/settings.php';
 
-        // La pestaña activa se rellena como el CTA y la inactiva lleva contorno
-        // `secondary`: el mismo par que un `btn-outline-secondary`/`btn-primary`.
-        assertSame(
-            1,
-            preg_match(
-                '#\.app-admin-nav \.nav-link\.active\s*\{[^}]*background-color:\s*var\(--vf-primary\)#s',
-                self::css()
-            ),
-            'la pestaña activa de /admin se rellena como el CTA'
-        );
+        // Guard anti-vacío: el resumen y las once secciones.
+        assertTrue(count($vistas) >= 12, 'se recorren el resumen y todas las secciones');
 
-        // La fila se pega a la derecha como el resto de cabeceras. Antes quedaba
-        // suelta a la izquierda, debajo del título, mientras el resto de filas
-        // de acciones iban a la derecha.
-        assertSame(
-            1,
-            preg_match(
-                '#\.app-admin-nav\s*\{[^}]*justify-content:\s*flex-end#s',
-                self::css()
-            ),
-            'la sub-navegación de /admin va pegada a la derecha'
-        );
-        // Pero en móvil vuelve a `flex-start`: con `overflow-x: auto`, flex-end
-        // deja los primeros destinos inalcanzables al hacer scroll.
-        assertSame(
-            1,
-            preg_match(
-                '#\.app-admin-nav\s*\{[^}]*overflow-x:\s*auto[^}]*justify-content:\s*flex-start#s',
-                self::css()
-            ),
-            'en móvil la sub-navegación vuelve a flex-start para que el scroll alcance todo'
-        );
+        foreach ($vistas as $vista) {
+            $html = (string) file_get_contents($vista);
+            assertFalse(
+                str_contains($html, '_settings_subnav') || str_contains($html, 'app-settings-nav'),
+                'la vista ' . basename($vista) . ' no repite la navegación de la sidebar'
+            );
+        }
     }
 
     public function testElColapsoVaBajoSupportsYNoPierdeNiInsigniasNiLoQueDebe(): void

@@ -31,7 +31,6 @@ use App\Core\View;
 ?>
 <div class="container-fluid px-lg-4">
     <?= View::partial('admin/_page_head', [
-        'active'   => 'groups',
         'icon'     => 'fa-layer-group',
         'title'    => 'Grupos de roles',
         'subtitle' => 'Un grupo reúne usuarios y roles. Quien está en el grupo hereda los permisos de esos'

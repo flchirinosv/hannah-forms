@@ -211,7 +211,7 @@ class ReviewPolicySwitchTest
         $r = $this->post(['review_required' => '1', 'review_notify_email' => '1'], (int) $this->adminId);
 
         assertSame('redirect', (string) ($r['halt']['type'] ?? ''), 'es un POST nativo: redirige');
-        assertSame('/admin/settings', (string) ($r['halt']['url'] ?? ''), 'y vuelve a la pantalla de ajustes (PRG)');
+        assertSame('/admin/settings/review', (string) ($r['halt']['url'] ?? ''), 'y vuelve a la sección de revisión (PRG)');
         assertTrue(ReviewPolicy::policyOn(), 'la fila manda sobre el .env apagado');
         assertTrue(ReviewPolicy::notifyEmail());
         assertSame('1', (string) (self::fila(self::NOTIFY)['value'] ?? ''), 'y el aviso por correo también se guardó');
@@ -348,7 +348,7 @@ class ReviewPolicySwitchTest
      */
     public function testLaVistaPintaLaTarjetaDeRevision(): void
     {
-        $vista = (string) file_get_contents(dirname(__DIR__, 2) . '/views/admin/settings.php');
+        $vista = (string) file_get_contents(dirname(__DIR__, 2) . '/views/admin/settings/review.php');
         $users = (string) file_get_contents(dirname(__DIR__, 2) . '/views/admin/users.php');
 
         assertTrue(str_contains($vista, 'action="/admin/settings/review"'), 'la tarjeta apunta al endpoint nativo');

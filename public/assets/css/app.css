@@ -211,31 +211,121 @@ body {
     border-right: 1px solid rgba(255, 255, 255, .12);
     overflow-y: auto;
     color: var(--vf-on-grad);
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, .34) transparent;
 }
-.app-sidebar-close { padding: .75rem 1rem; border-bottom: 1px solid rgba(255, 255, 255, .14); }
+.app-sidebar-inner::-webkit-scrollbar { width: 6px; }
+.app-sidebar-inner::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .34); border-radius: 999px; }
+.app-sidebar-close { padding: .75rem 1rem; border-bottom: 1px solid rgba(255, 255, 255, .1); }
 .app-sidebar-brand {
     display: flex;
     align-items: center;
-    gap: .6rem;
-    padding: .85rem 1rem;
+    gap: .65rem;
+    padding: .9rem 1rem .8rem;
     color: #fff;
     text-decoration: none;
     box-shadow: none;
 }
-.app-sidebar-nav { padding: .75rem; gap: .25rem; }
+.app-sidebar-nav { padding: .7rem .65rem .55rem; gap: .2rem; }
 .app-sidebar-nav .nav-link {
     display: flex;
     align-items: center;
-    gap: .75rem;
-    padding: .55rem .75rem;
-    border-radius: 10px;
+    gap: .65rem;
+    min-height: 2.5rem;
+    padding: .55rem .65rem;
+    border-radius: 12px;
     color: rgba(255, 255, 255, .85);
     font-weight: 500;
+    line-height: 1.25;
+    transition: background-color .16s ease, color .16s ease;
 }
-.app-sidebar-nav .nav-link i { width: 1.25rem; text-align: center; }
-.app-sidebar-nav .nav-link:hover { background: rgba(255, 255, 255, .16); color: #fff; }
-.app-sidebar-nav .nav-link.active { background: #fff; color: var(--vf-primary-dark); }
-.app-sidebar-cta { padding: 0 .75rem .75rem; }
+.app-sidebar-nav .nav-link i { width: 1.15rem; text-align: center; }
+.app-sidebar-nav .nav-link:hover { background: rgba(255, 255, 255, .14); color: #fff; }
+.app-sidebar-nav .nav-link.active { background: #fff; color: var(--vf-primary-dark); font-weight: 600; }
+.app-sidebar-group > details { margin: 0; }
+.app-sidebar-group-toggle {
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+    width: 100%;
+    min-height: 2.5rem;
+    padding: .55rem .65rem;
+    border-radius: 12px;
+    color: rgba(255, 255, 255, .85);
+    font-weight: 500;
+    line-height: 1.25;
+    text-align: left;
+    cursor: pointer;
+    list-style: none;
+    transition: background-color .16s ease, color .16s ease;
+}
+.app-sidebar-group-toggle::-webkit-details-marker { display: none; }
+.app-sidebar-group-toggle i:first-child { width: 1.15rem; text-align: center; }
+.app-sidebar-group-toggle .app-sidebar-label,
+.app-sidebar-sublink > span {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.app-sidebar-group-toggle:hover { background: rgba(255, 255, 255, .14); color: #fff; }
+.app-sidebar-group-toggle.active { background: rgba(255, 255, 255, .18); color: #fff; }
+.app-sidebar-group-caret {
+    flex: 0 0 auto;
+    margin-left: auto;
+    color: rgba(255, 255, 255, .62);
+    font-size: .62rem;
+    transition: color .16s ease, transform .18s ease;
+}
+.app-sidebar-group-toggle:hover .app-sidebar-group-caret,
+.app-sidebar-group-toggle.active .app-sidebar-group-caret { color: #fff; }
+.app-sidebar-group[open] .app-sidebar-group-caret { transform: rotate(180deg); }
+.app-sidebar-subnav {
+    display: flex;
+    flex-direction: column;
+    gap: .08rem;
+    margin: .22rem 0 .55rem 1.15rem;
+    padding-left: .5rem;
+    border-left: 1px solid rgba(255, 255, 255, .16);
+}
+.app-sidebar-subgroup-title {
+    padding: .5rem .55rem .2rem;
+    color: rgba(255, 255, 255, .48);
+    font-size: .6rem;
+    font-weight: 700;
+    letter-spacing: .11em;
+    text-transform: uppercase;
+}
+.app-sidebar-sublink {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    min-height: 2.1rem;
+    padding: .34rem .55rem;
+    border-radius: 9px;
+    color: rgba(255, 255, 255, .8);
+    font-size: .82rem;
+    line-height: 1.25;
+    text-decoration: none;
+    transition: background-color .16s ease, color .16s ease;
+}
+.app-sidebar-sublink i { flex: 0 0 .95rem; width: .95rem; text-align: center; }
+.app-sidebar-sublink:hover { background: rgba(255, 255, 255, .13); color: #fff; }
+.app-sidebar-sublink.active {
+    background: rgba(255, 255, 255, .18);
+    box-shadow: inset 2px 0 0 rgba(255, 255, 255, .85);
+    color: #fff;
+}
+.app-sidebar-nav .nav-link:focus-visible,
+.app-sidebar-brand:focus-visible,
+.app-sidebar-group-toggle:focus-visible,
+.app-sidebar-sublink:focus-visible,
+.app-sidebar-user-btn:focus-visible {
+    outline: 2px solid rgba(255, 255, 255, .9);
+    outline-offset: 2px;
+}
+.app-sidebar-cta { padding: 0 .65rem .65rem; }
 .app-sidebar-cta .app-btn-create { background: #fff; border-color: #fff; color: var(--vf-primary-dark); font-weight: 600; }
 .app-sidebar-cta .app-btn-create:hover { background: var(--vf-primary-light); border-color: var(--vf-primary-light); color: var(--vf-primary-dark); }
 /* El bloque de usuario va a TODO el ancho de la barra y se despliega hacia
@@ -290,7 +380,7 @@ body {
    va solo aquí: en móvil lo pone Bootstrap (`.offcanvas-lg` → `fixed`) y una
    regla sin media query lo pisaría por orden de fuente. */
 @media (min-width: 992px) {
-    .app-sidebar { position: sticky; top: 0; flex: 0 0 260px; width: 260px; height: 100vh; }
+    .app-sidebar { position: sticky; top: 0; flex: 0 0 272px; width: 272px; height: 100vh; }
 }
 
 /* Barra fina que solo existe en móvil: la hamburguesa abre el cajón. */
@@ -1332,46 +1422,6 @@ body {
     .app-detail-table .app-answer-cell { max-width: none; }
 }
 
-/* La sub-navegación de /admin es la fila de ACCIONES de su cabecera (Usuarios,
-   Grupos de roles, Roles y permisos, Log de seguridad, Formularios), pero son
-   `nav-link` de un `nav-pills`, no `.btn`, así que no las alcanza la regla de
-   `.app-head-actions`: convivían a 40px/radio 6/peso 400 mientras la cabecera
-   mide 44px/radio 12/peso 600. Se visten con las MISMAS métricas y con el par
-   de Bootstrap: la inactiva como `btn-outline-secondary` (contorno gris) y la
-   activa como `btn-primary` (relleno), que es lo que ya insinuaba el `nav-pills`.
-   La fila va PEGADA A LA DERECHA como el resto de `.app-head-actions`, para que
-   las pestañas de /admin acompañen al título en vez de quedarse sueltas a la
-   izquierda. En móvil se resetea a `flex-start` (ver más abajo): con
-   `overflow-x: auto` y `justify-content: flex-end`, al desbordar los primeros
-   destinos quedaban fuera del alcance del scroll en algunos navegadores. */
-.app-admin-nav {
-    gap: .5rem;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-}
-.app-admin-nav .nav-link {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: var(--vf-btn-cta-h);
-    padding: .375rem .75rem;
-    border: 1px solid var(--bs-secondary);
-    border-radius: 12px;
-    font-size: 1rem;
-    font-weight: 600;
-    color: var(--bs-secondary);
-}
-.app-admin-nav .nav-link:hover,
-.app-admin-nav .nav-link:focus {
-    border-color: var(--vf-text);
-    color: var(--vf-text);
-}
-.app-admin-nav .nav-link.active {
-    background-color: var(--vf-primary);
-    border-color: var(--vf-primary);
-    color: #fff;
-}
-
 /* En el contenido, en móvil, los botones con icono muestran SOLO el icono: el
    texto se colapsa con `font-size: 0` (sigue en el nombre accesible, así que un
    lector de pantalla lo lee) y el icono recupera su tamaño. No entran los
@@ -1397,24 +1447,6 @@ body {
            la pertenencia de la fila. */
         .app-content .btn:has(i[class*="fa-"]) .badge { font-size: 0.7rem; }
     }
-
-    /* La sub-navegación de /admin (Usuarios, Grupos de roles, Roles y permisos,
-       Log de seguridad, Formularios) CONSERVA sus rótulos en móvil: son cinco
-       destinos y un icono suelto no dice a dónde lleva cada uno. Para que la
-       fila no se parta en dos o tres líneas ni se coma media pantalla, se
-       desplaza en horizontal en una sola línea. No lleva `:has()` porque no
-       necesita saber si hay icono: el rótulo se queda siempre. Y se alinea a la
-       IZQUIERDA: con `overflow-x: auto`, `justify-content: flex-end` dejaría los
-       primeros destinos fuera del alcance del scroll. */
-    .app-admin-nav {
-        flex-wrap: nowrap;
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-        scrollbar-width: none;
-        justify-content: flex-start;
-    }
-    .app-admin-nav::-webkit-scrollbar { display: none; }
-    .app-admin-nav .nav-link { flex: 0 0 auto; white-space: nowrap; }
 }
 
 /* --- Responsive mobile --- */

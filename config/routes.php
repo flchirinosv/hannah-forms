@@ -167,6 +167,17 @@ $router->post('/admin/users/groups', [AdminController::class, 'updateUserGroups'
 $router->post('/admin/users/permissions', [AdminController::class, 'updateUserPermissions'], ['auth', 'admin', 'csrf']);
 $router->post('/admin/users/toggle', [AdminController::class, 'toggleActive'], ['auth', 'admin', 'csrf']);
 $router->get('/admin/settings', [AdminController::class, 'settings'], ['auth', 'admin']);
+$router->get('/admin/settings/registration', [AdminController::class, 'settingsRegistration'], ['auth', 'admin']);
+$router->get('/admin/settings/review', [AdminController::class, 'settingsReview'], ['auth', 'admin']);
+$router->get('/admin/settings/instance', [AdminController::class, 'settingsInstance'], ['auth', 'admin']);
+$router->get('/admin/settings/brand', [AdminController::class, 'settingsBrand'], ['auth', 'admin']);
+$router->get('/admin/settings/mail', [AdminController::class, 'settingsMail'], ['auth', 'admin']);
+$router->get('/admin/settings/dashboard-limits', [AdminController::class, 'settingsDashboardLimits'], ['auth', 'admin']);
+$router->get('/admin/settings/uploads', [AdminController::class, 'settingsUploads'], ['auth', 'admin']);
+$router->get('/admin/settings/turnstile', [AdminController::class, 'settingsTurnstile'], ['auth', 'admin']);
+$router->get('/admin/settings/session', [AdminController::class, 'settingsSession'], ['auth', 'admin']);
+$router->get('/admin/settings/network', [AdminController::class, 'settingsNetwork'], ['auth', 'admin']);
+$router->get('/admin/settings/webhook', [AdminController::class, 'settingsWebhook'], ['auth', 'admin']);
 $router->post('/admin/settings/registration', [AdminController::class, 'updateRegistration'], ['auth', 'admin', 'csrf']);
 $router->post('/admin/settings/review', [AdminController::class, 'updateReviewPolicy'], ['auth', 'admin', 'csrf']);
 // AG2 — Marca de la instancia. El nombre/color van en un POST normal; el logo y
@@ -196,6 +207,7 @@ $router->post('/admin/settings/session', [AdminController::class, 'updateSession
 $router->post('/admin/settings/network', [AdminController::class, 'updateNetwork'], ['auth', 'admin', 'csrf']);
 // AG10 — Webhook red local.
 $router->post('/admin/settings/webhook', [AdminController::class, 'updateWebhook'], ['auth', 'admin', 'csrf']);
+$router->get('/admin/health', [AdminController::class, 'health'], ['auth', 'admin']);
 $router->get('/admin/forms', [AdminController::class, 'allForms'], ['auth', 'admin']);
 // RBAC (2026-09-28)
 $router->get('/admin/groups', [AdminController::class, 'groups'], ['auth', 'admin']);

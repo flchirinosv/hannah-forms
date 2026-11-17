@@ -174,7 +174,7 @@ class MailAdminTest
         ], (int) $this->adminId);
 
         assertSame('redirect', (string) ($halt['type'] ?? ''), 'POST nativo: PRG');
-        assertSame('/admin/settings', (string) ($halt['url'] ?? ''));
+        assertSame('/admin/settings/mail', (string) ($halt['url'] ?? ''));
         assertSame('smtp.panel.test', MailSettings::all()['host'], 'el host se guarda');
         assertSame(20, MailSettings::all()['timeout']);
     }

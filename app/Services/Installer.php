@@ -71,9 +71,59 @@ final class Installer
         $pdo = $this->conectarSinBase();
 
         $nombre = '`' . $this->db['name'] . '`';
-        $pdo->exec(
-            'CREATE DATABASE IF NOT EXISTS ' . $nombre
-            . ' CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
+        try {
+            $pdo->exec(
+                'CREATE DATABASE IF NOT EXISTS ' . $nombre
+                . ' CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
+            );
+        } catch (PDOException $e) {
+            throw new \RuntimeException($this->errorCreacionBase($e));
+        }
+    }
+
+    /**
+     * Se niega a seguir si la base elegida ya tiene tablas. `schema.sql` no es
+     * idempotente (usa `CREATE INDEX` plano), así que el instalador solo sirve
+     * para una base vacía; sobre una instalación viva el camino es el
+     * actualizador o `database/migrate.php`, nunca volver a aplicar el esquema.
+     *
+     * @throws \RuntimeException si hay alguna tabla.
+     */
+    public function comprobarBaseVacia(): void
+    {
+        $pdo = $this->conectarConBase();
+
+        $total = (int) $pdo->query(
+            'SELECT COUNT(*) FROM information_schema.TABLES
+             WHERE TABLE_SCHEMA = DATABASE()'
+        )->fetchColumn();
+
+        if ($total === 0) {
+            return;
+        }
+
+        $tablas = $pdo->query(
+            'SELECT TABLE_NAME FROM information_schema.TABLES
+             WHERE TABLE_SCHEMA = DATABASE()
+             ORDER BY TABLE_NAME
+             LIMIT 3'
+        )->fetchAll(PDO::FETCH_COLUMN);
+
+        $muestra = implode(', ', array_map(
+            static fn (string $tabla): string => '`' . $tabla . '`',
+            $tablas
+        ));
+        if ($total > count($tablas)) {
+            $muestra .= '…';
+        }
+
+        throw new \RuntimeException(
+            'La base de datos `' . $this->db['name'] . '` ya contiene ' . $total
+            . ' tabla(s) (' . $muestra . '). El instalador solo puede trabajar '
+            . 'sobre una base vacía: para actualizar una instalación existente '
+            . 'usa /update.php o `php database/migrate.php`, y no vuelvas a '
+            . 'ejecutar database/schema.sql. Si es un intento de instalación a '
+            . 'medias, revisa su contenido antes de continuar.'
         );
     }
 
@@ -200,8 +250,32 @@ final class Installer
         } catch (PDOException $e) {
             // El mensaje REAL (p. ej. «Access denied for user…») es lo que el
             // instalador tiene que mostrar; el de `Database` lo esconde.
-            throw new \RuntimeException('No se pudo conectar a la base de datos: ' . $e->getMessage());
+            $detalle = $e->getMessage();
+            if ((int) ($e->errorInfo[1] ?? 0) === 1044) {
+                $detalle .= ' — el usuario no tiene privilegios sobre `'
+                    . $this->db['name'] . '`; concédele ALL PRIVILEGES o usa otro usuario.';
+            }
+
+            throw new \RuntimeException('No se pudo conectar a la base de datos: ' . $detalle);
         }
+    }
+
+    /**
+     * Traduce el fallo de `CREATE DATABASE`: el 1044 es el caso típico de un
+     * usuario con permisos solo sobre otra base, y el mensaje de MariaDB no dice
+     * qué hacer. Se conserva el detalle real para no ocultar el diagnóstico.
+     */
+    private function errorCreacionBase(PDOException $e): string
+    {
+        if ((int) ($e->errorInfo[1] ?? 0) === 1044) {
+            return 'No se pudo crear la base de datos `' . $this->db['name']
+                . '`: el usuario `' . $this->db['user'] . '` no tiene permiso para crearla. '
+                . 'Crea la base y concédele ALL PRIVILEGES desde una cuenta administradora '
+                . 'de MariaDB, o usa un usuario que ya los tenga. Detalle de MariaDB: '
+                . $e->getMessage();
+        }
+
+        return 'No se pudo crear la base de datos `' . $this->db['name'] . '`: ' . $e->getMessage();
     }
 
     /**

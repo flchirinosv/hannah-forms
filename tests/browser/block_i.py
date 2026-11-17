@@ -152,16 +152,17 @@ try:
     s2, h2, url2 = nh.req('POST', f'/forms/{F_ALLOW}/access/email', {'_token':tk,'email':'i14@bt.local'})
     R.check('I14', s2 == 200 and 'i14@bt.local' in h2 and ('añad' in h2.lower() or 'lista de acceso' in h2.lower()), f'POST nativo {s2}; fila={"i14@bt.local" in h2}')
 
-    # I15 normal user cannot enter /admin/settings
+    # I15 normal user cannot enter settings or health
     u = vf.Http('user@demo.com')
     s, h, _ = u.get('/admin/settings')
-    R.check('I15', s == 403, f'user -> {s}')
+    sh, _, _ = u.get('/admin/health')
+    R.check('I15', s == 403 and sh == 403, f'user -> {s}/{sh}')
 
     # I16 admin toggle works without reload and updates its text
     with vf.Browser() as b:
         s = b.session(R, 'admin@demo.com')
         with s:
-            s.goto('/admin/settings', 600)
+            s.goto('/admin/settings/registration', 600)
             s.page.evaluate("window.__vfNoReload = 1")
             was = s.page.locator('#registrationToggle').is_checked()
             s.page.locator('#registrationToggle').evaluate('e => e.click()')

@@ -63,9 +63,9 @@ def run(R):
         css0=open(os.path.join(vf.ROOT,'public/assets/css/app.css')).read()
         has_common=('.app-head-actions' in css0 and ('.app-btn-primary' in css0 or '.app-form-cta' in css0))
         R.check('C13', has_common, 'CTA y cabecera comparten clases y alto declarado')
-        # C16 cabeceras y subnavegación alineadas a la derecha por CSS
+        # C16 cabeceras alineadas a la derecha y sin subnavegación duplicada
         css=open(os.path.join(vf.ROOT,'public/assets/css/app.css')).read()
-        R.check('C16', '.app-head-actions' in css and 'justify-content: flex-end' in css and '.app-admin-nav' in css, 'reglas de alineación presentes')
+        R.check('C16', '.app-head-actions' in css and 'justify-content: flex-end' in css and '.app-settings-nav' not in css and '.app-admin-nav' not in css, 'cabeceras alineadas y sin subnav')
         # móvil
         v.page.set_viewport_size({'width':390,'height':844}); v.goto('/dashboard')
         ham=v.page.locator('[data-bs-toggle=offcanvas]').first
@@ -80,8 +80,15 @@ def run(R):
         cssm=open(os.path.join(vf.ROOT,'public/assets/css/app.css')).read()
         R.check('C12', 'font-size: 0' in cssm and ':has(i[class*="fa-"])' in cssm, 'botones de contenido con icono se reducen a icono')
         s,h,u=ah.get('/admin')
-        # C14/C15
-        R.fail('C14', 'la subnavegación de /admin conserva los rótulos en móvil; la doc espera solo iconos')
+        # C14: grupos de la sidebar desplegables y con rótulos en móvil.
+        grupo=v.page.locator('.app-sidebar-group-toggle').filter(has_text='Administración').first
+        antes=grupo.evaluate('e => e.parentElement.open')
+        grupo.evaluate('e => e.click()'); v.page.wait_for_timeout(150)
+        despues=grupo.evaluate('e => e.parentElement.open')
+        sublabels='|'.join(v.page.locator('.app-sidebar-sublink').all_inner_texts())
+        R.check('C14', antes != despues and 'Usuarios' in sublabels and 'Salud del sitio' in sublabels,
+                f'open={antes}->{despues} sublinks={sublabels[:80]}')
+        # C15
         R.check('C15', 'app-btn-create' in h and 'badge' in h and '.badge { font-size: 0.7rem; }' in cssm, 'crear con icono y badges legibles')
 
 R=vf.R(); run(R); print(R.report())

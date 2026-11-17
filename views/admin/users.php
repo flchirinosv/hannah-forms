@@ -43,7 +43,6 @@ $qsFiltros = $qsFiltros === [] ? '' : '?' . http_build_query($qsFiltros);
 ?>
 <div class="container-fluid px-lg-4">
     <?= View::partial('admin/_page_head', [
-        'active'   => 'users',
         'icon'     => 'fa-user-gear',
         'title'    => 'Usuarios',
         'subtitle' => 'El <strong>rol</strong> es lo que tiene la persona; los <strong>grupos</strong> y los'
