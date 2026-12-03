@@ -230,9 +230,9 @@ try:
     vistas8pre = {"login": st8l == 200 and bool(favicon_urls(html8l))}
     rutas8 = [
         ("/dashboard", "panel"),
-        ("/forms/263816/print", "print"), ("/f/bt-p-blico-simple", "fill"),
-        ("/f/bt-cerrado", "cerrado"), ("/f/bt-borrador", "borrador"),
-        ("/f/bt-en-revisi-n", "en revisión"), ("/f/bt-roster", "acceso"),
+        ("/forms/263816/print", "print"), ("/e/bt-p-blico-simple", "fill"),
+        ("/e/bt-cerrado", "cerrado"), ("/e/bt-borrador", "borrador"),
+        ("/e/bt-en-revisi-n", "en revisión"), ("/e/bt-roster", "acceso"),
         ("/no-existe-af", "error"),
     ]
     vistas8 = {}

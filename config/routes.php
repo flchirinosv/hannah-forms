@@ -78,13 +78,13 @@ $router->get('/review', [ReviewController::class, 'inbox'], ['auth']);
 // de identificación es un POST normal con campo `_token`.
 // La variante `/embed` devuelve al embed para que el visitante se quede dentro
 // del iframe; el gate, el correo y el token son los mismos.
-$router->post('/f/{slug}/access', [AccessController::class, 'requestAccess'], ['csrf']);
-$router->post('/f/{slug}/access/embed', [AccessController::class, 'requestAccessEmbed'], ['csrf']);
+$router->post('/e/{slug}/access', [AccessController::class, 'requestAccess'], ['csrf']);
+$router->post('/e/{slug}/access/embed', [AccessController::class, 'requestAccessEmbed'], ['csrf']);
 // Fase 4 — La puerta del listado: canjear un código personal por acceso. No lleva
 // `post-max` porque no sube nada (el cuerpo es un código de 16 caracteres), y el
 // `csrf` va solo porque no hay `$_FILES` que vaciarse. Es un PRG: un código
-// válido redirige a `/f/{slug}?t=<código>`.
-$router->post('/f/{slug}/code', [FillController::class, 'verifyCode'], ['csrf']);
+// válido redirige a `/e/{slug}?t=<código>`.
+$router->post('/e/{slug}/code', [FillController::class, 'verifyCode'], ['csrf']);
 // La gestión de la lista es del dueño: `auth` + el `canEdit` de la acción, igual
 // que el resto de la configuración del formulario. `copyLink` devuelve JSON, así
 // que su CSRF va por cabecera (`csrf-header`) y no por campo.
@@ -97,7 +97,7 @@ $router->post('/forms/{id}/access/link', [AccessController::class, 'copyLink'], 
 // modo `roster`; el `id` del participante va en el POST y no en la URL, como en
 // `/admin/users/toggle` y `/admin/roles`, para no añadir un segundo parámetro de
 // ruta al smoke que las recorre todas.
-// `post-max` va ANTES de `csrf` en las de subida (ver `/f/{slug}`): si el cuerpo
+// `post-max` va ANTES de `csrf` en las de subida (ver `/e/{slug}`): si el cuerpo
 // pasa de `post_max_size`, PHP vacía `$_POST` y `$_FILES` y sin el guard se
 // respondería «token CSRF inválido» a quien no ha tenido ningún problema.
 $router->get('/forms/{id}/participants', [ParticipantController::class, 'index'], ['auth']);
@@ -140,10 +140,10 @@ $router->post('/forms/{id}/builder/draft', [BuilderController::class, 'saveDraft
 $router->post('/forms/{id}/builder/save', [BuilderController::class, 'saveStructure'], ['auth', 'csrf-header']);
 
 // Front público de respuesta
-$router->get('/f/{slug}/thanks', [FillController::class, 'thanks']);
-$router->get('/f/{slug}/embed', [FillController::class, 'embed']);
-$router->get('/f/{slug}', [FillController::class, 'show']);
-$router->post('/f/{slug}', [FillController::class, 'submit'], ['post-max', 'csrf']);
+$router->get('/e/{slug}/thanks', [FillController::class, 'thanks']);
+$router->get('/e/{slug}/embed', [FillController::class, 'embed']);
+$router->get('/e/{slug}', [FillController::class, 'show']);
+$router->post('/e/{slug}', [FillController::class, 'submit'], ['post-max', 'csrf']);
 
 // Analítica
 $router->get('/forms/{id}/analytics', [AnalyticsController::class, 'show'], ['auth']);

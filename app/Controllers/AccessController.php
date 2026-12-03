@@ -54,7 +54,7 @@ class AccessController
     // =====================================================================
 
     /**
-     * POST /f/{slug}/access/embed — el mismo POST, pero la respuesta se queda
+     * POST /e/{slug}/access/embed — el mismo POST, pero la respuesta se queda
      * dentro del iframe.
      *
      * Es un método aparte y no un parámetro de ruta porque el router rellena los
@@ -68,7 +68,7 @@ class AccessController
     }
 
     /**
-     * POST /f/{slug}/access — pide un enlace de acceso.
+     * POST /e/{slug}/access — pide un enlace de acceso.
      *
      * `$embed` solo cambia la URL de vuelta (el embed vive dentro de un iframe y
      * tiene que quedarse dentro): ni el gate, ni el correo, ni el token cambian.
@@ -83,7 +83,7 @@ class AccessController
 
         $settings = Form::settings((int) $form['id']);
         $locale = I18n::forRequest($settings);
-        $back = '/f/' . $slug . ($embed ? '/embed' : '');
+        $back = '/e/' . $slug . ($embed ? '/embed' : '');
 
         // Un formulario público no tiene nada que identificar. Sin este chequeo
         // la ruta seguiría «funcionando» con cualquier email y emitiría tokens

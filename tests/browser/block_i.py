@@ -24,13 +24,13 @@ def restricted(html):
 try:
     # I1 public form is served and accepts a submission
     anon = vf.Http()
-    s, h, _ = anon.get('/f/' + S_PUB)
+    s, h, _ = anon.get('/e/' + S_PUB)
     tk = token(h)
-    s2, h2, url = anon.req('POST', '/f/' + S_PUB, {'_token':tk,'field_277208':'Prueba I1','field_277210':'1'})
+    s2, h2, url = anon.req('POST', '/e/' + S_PUB, {'_token':tk,'field_277208':'Prueba I1','field_277210':'1'})
     R.check('I1', s == 200 and 'field_277208' in h and s2 in (200,302), f'GET {s} con campo; POST {s2}')
 
     # I2 email mode without access
-    s, h, _ = anon.get('/f/' + S_EMAIL)
+    s, h, _ = anon.get('/e/' + S_EMAIL)
     R.check('I2', s == 200 and restricted(h) and 'field_277247' not in h, f'GET {s}; pide acceso={restricted(h)}')
 
     # I3 requires real email delivery: N/A in this instance
@@ -41,23 +41,23 @@ try:
     res = {}
     for label, email in [('lista','permitido@bt.local'),('fuera','desconocido@bt.local')]:
         se = vf.Http()
-        s, h, _ = se.get('/f/' + S_EMAIL); tk = token(h)
-        st, body, loc = se.req('POST', '/f/' + S_EMAIL + '/access', {'_token':tk,'email':email}, follow=False)
+        s, h, _ = se.get('/e/' + S_EMAIL); tk = token(h)
+        st, body, loc = se.req('POST', '/e/' + S_EMAIL + '/access', {'_token':tk,'email':email}, follow=False)
         res[label] = (st, loc)
     # fetch the flash after the redirect with a fresh request in each session
     R.check('I4', res['lista'] == res['fuera'] and res['lista'][0] == 302, f'{res}')
 
     # I5 POST without valid access
     se = vf.Http()
-    s, h, _ = se.get('/f/' + S_EMAIL); tk = token(h)
-    st, body, _ = se.req('POST', '/f/' + S_EMAIL, {'_token':tk,'field_277247':'x'}, follow=False)
+    s, h, _ = se.get('/e/' + S_EMAIL); tk = token(h)
+    st, body, _ = se.req('POST', '/e/' + S_EMAIL, {'_token':tk,'field_277247':'x'}, follow=False)
     R.check('I5', st == 403, f'POST sin acceso: {st}')
 
     # I6 token of another form
     url = access_token('permitido@bt.local', F_ALLOW)
     t = re.search(r'[?&]t=([^&]+)', url)
     se = vf.Http()
-    st, h, _ = se.get('/f/' + S_EMAIL + '?t=' + (t.group(1) if t else 'x'))
+    st, h, _ = se.get('/e/' + S_EMAIL + '?t=' + (t.group(1) if t else 'x'))
     R.check('I6', st == 200 and restricted(h) and 'field_277247' not in h, f'token de allowlist en email: {st}, pide acceso={restricted(h)}')
 
     # I7 remove email -> token no longer works
@@ -68,10 +68,10 @@ try:
     url7 = access_token(tmp, F_ALLOW)
     t7 = re.search(r'[?&]t=([^&]+)', url7).group(1)
     priv = vf.Http()
-    s1, h1, _ = priv.get('/f/' + S_ALLOW + '?t=' + t7)
+    s1, h1, _ = priv.get('/e/' + S_ALLOW + '?t=' + t7)
     a.req('POST', f'/forms/{F_ALLOW}/access/email/remove', {'_token':tk,'email':tmp}, follow=False)
     fresh = vf.Http()
-    s2, h2, _ = fresh.get('/f/' + S_ALLOW + '?t=' + t7)
+    s2, h2, _ = fresh.get('/e/' + S_ALLOW + '?t=' + t7)
     R.check('I7', 'field_277246' in h1 and restricted(h2), f'antes={("field_277246" in h1)}, después_pide_acceso={restricted(h2)}')
 
     # I8 session scoped access
@@ -81,9 +81,9 @@ try:
     url8 = access_token(tmp8, F_ALLOW)
     t8 = re.search(r'[?&]t=([^&]+)', url8).group(1)
     priv8 = vf.Http()
-    s1, h1, _ = priv8.get('/f/' + S_ALLOW + '?t=' + t8)
-    s2, h2, _ = priv8.get('/f/' + S_ALLOW)
-    other = vf.Http(); s3, h3, _ = other.get('/f/' + S_ALLOW)
+    s1, h1, _ = priv8.get('/e/' + S_ALLOW + '?t=' + t8)
+    s2, h2, _ = priv8.get('/e/' + S_ALLOW)
+    other = vf.Http(); s3, h3, _ = other.get('/e/' + S_ALLOW)
     R.check('I8', 'field_277246' in h1 and 'field_277246' in h2 and restricted(h3), f'con token={("field_277246" in h1)}, tras sesión={("field_277246" in h2)}, otra sesión pide={restricted(h3)}')
 
     # I9 share link and QR
@@ -93,7 +93,7 @@ try:
     share = m.group(1) if m else ''
     sq, qh, _ = a.get(f'/forms/{F_ALLOW}/qr.svg')
     target = vf.Http(); ts, th, _ = target.get(share.replace(vf.BASE, ''))
-    R.check('I9', share.endswith('/f/' + S_ALLOW) and sq == 200 and 'svg' in qh.lower() and restricted(th), f'share={share}, QR={sq}, destino pide acceso={restricted(th)}')
+    R.check('I9', share.endswith('/e/' + S_ALLOW) and sq == 200 and 'svg' in qh.lower() and restricted(th), f'share={share}, QR={sq}, destino pide acceso={restricted(th)}')
 
     # I10 async add (start from an empty list)
     vf.mysql(f'delete from form_access_emails where form_id={F_ALLOW}')

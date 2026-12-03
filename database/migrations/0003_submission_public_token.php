@@ -6,11 +6,11 @@ use App\Core\Database;
 
 /**
  * Migración 0003: token público por submission — cierra el IDOR de
- * `GET /f/{slug}/thanks?sid=N`.
+ * `GET /e/{slug}/thanks?sid=N`.
  *
  * El `sid` era el AUTO_INCREMENT de `submissions`: un entero corto y
  * correlativo que cualquiera podía recorrer. La página de thanks es PÚBLICA y
- * sin sesión, así que bastaba con `/f/<slug>/thanks?sid=1`, `?sid=2`… para leer
+ * sin sesión, así que bastaba con `/e/<slug>/thanks?sid=1`, `?sid=2`… para leer
  * la respuesta de cada persona que contestó ese formulario, y la vista del quiz
  * muestra la respuesta literal ajena (`Tu respuesta: PATCH`) junto a la
  * correcta. La comprobación de que la submission pertenece al formulario

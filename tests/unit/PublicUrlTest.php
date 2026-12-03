@@ -242,8 +242,8 @@ class PublicUrlTest
     {
         PublicUrl::setBaseForTesting('https://midominio.com/');
 
-        assertEquals('https://midominio.com/f/encuesta-2026', PublicUrl::fillUrl('encuesta-2026'));
-        assertEquals('https://midominio.com/f/encuesta-2026/embed', PublicUrl::embedUrl('encuesta-2026'));
+        assertEquals('https://midominio.com/e/encuesta-2026', PublicUrl::fillUrl('encuesta-2026'));
+        assertEquals('https://midominio.com/e/encuesta-2026/embed', PublicUrl::embedUrl('encuesta-2026'));
     }
 
     public function testElSlugSeEscapaEnLaUrl(): void
@@ -253,7 +253,7 @@ class PublicUrlTest
         // rawurlencode: un slug con espacio o acento no puede romper el atributo.
         $url = PublicUrl::fillUrl('mi encuesta ñ');
         assertTrue(!str_contains($url, ' '), 'el espacio del slug no puede quedar crudo en la URL');
-        assertEquals('https://midominio.com/f/' . rawurlencode('mi encuesta ñ'), $url);
+        assertEquals('https://midominio.com/e/' . rawurlencode('mi encuesta ñ'), $url);
     }
 
     /* ---------- 7. la config existe de verdad ---------- */

@@ -14,7 +14,7 @@ El *por qué* de cada cambio está archivado en `docs/decisiones.md`.
 
 ## Comandos
 
-- Suite completa: `php scripts/test.php` → 136 archivos, 1436 métodos, ~12 min;
+- Suite completa: `php scripts/test.php` → 136 archivos, 1444 métodos, ~12 min;
   sale 1 solo si hay `Fallidos` o `Errores`.
 - Un test: `php scripts/test.php --filter <substring del NOMBRE DEL MÉTODO>` (con
   espacio, no `--filter=`). Casa por **nombre de método**, no de clase: un filtro
@@ -132,7 +132,7 @@ receta de migración idempotente; los commands `/test`, `/migrate` y
 
 **Fill y thanks**
 
-- El POST `/f/{slug}` hace **PRG** a `GET /f/{slug}/thanks`; solo salta a una URL
+- El POST `/e/{slug}` hace **PRG** a `GET /e/{slug}/thanks`; solo salta a una URL
   externa si el host pasa `RedirectGuard`.
 - El thanks se identifica con un **token de capacidad `?t=`**
   (`submissions.public_token`), **nunca con `submissions.id`**: es público y sin
@@ -417,7 +417,7 @@ receta de migración idempotente; los commands `/test`, `/migrate` y
   revalidación es `FormParticipant::existeEnFormulario()`, y su consecuencia es
   **borrar a alguien de la lista le cierra la puerta en la petición siguiente**.
   Los permisos de F4 no llevan `kind` y siguen siendo tokens.
-- **`POST /f/{slug}/code` es un PRG** y un rate limit con dos claves (formulario+IP
+- **`POST /e/{slug}/code` es un PRG** y un rate limit con dos claves (formulario+IP
   y código) **antes de buscar**, contando también los fallidos: si solo sumaran
   los válidos, enumerar códigos sería gratis. La respuesta es **uniforme por
   FORMA** (un tecleo con forma de código dice lo mismo exista o no; lo que no la
@@ -1225,6 +1225,12 @@ receta de migración idempotente; los commands `/test`, `/migrate` y
   regla del builder y de `update()`), así que el JSON de `updateSettings()`
   devuelve **la insignia del estado que queda**. Si devolviera solo «Ajustes
   guardados», el panel dejaría de mentir por poco.
+- **El slug se edita en la ficha y no se deduce del título**: el input muestra el
+  sufijo con el prefijo `/e/`, y `Form::update()` recibe `null` cuando no hay que
+  tocarlo. Cambiarlo devuelve `vfSlotShare` repintado y el aviso que dice qué
+  enlaces dejan de servir; el confirm pide «Cambiar URL» antes del POST, y el QR
+  lleva el slug en la caché para que el SVG se repita con el enlace nuevo. No hay
+  redirect de `/f/{slug}` a `/e/{slug}`: los enlaces antiguos se rompen a propósito.
 - **Un hueco va con lo que depende de SU estado, no con lo que se repinta de
   más**: `slots()` son los cuatro de `forms.status` y se devuelven en todas las
   acciones de estado. La tarjeta de Acceso **ya no es un hueco de la ficha**: tiene
@@ -2049,7 +2055,7 @@ probando la rama equivocada).
 - `docs/manual-usuario.md`: manual de instalación y uso (para quien opera la
   instancia). Escrito contra el código: si necesitas saber cómo funciona algo,
   **mira el código y actualiza el manual**, no al revés.
-- `docs/pruebas-funcionales.md`: 654 comprobaciones manuales en 36 bloques (A–Z, AA,
+- `docs/pruebas-funcionales.md`: 661 comprobaciones manuales en 36 bloques (A–Z, AA,
    las regresiones R, la tanda visual S, las acciones sin recarga T, el
    diálogo de confirmación con el alta de la allowlist U, la pantalla de
    participantes V, el identificador de la lista W, el filtro de la analítica

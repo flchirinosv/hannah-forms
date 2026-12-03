@@ -25,7 +25,7 @@ class BrandTest
 {
     public function setUp(): void
     {
-        AppSettings::forgetForTesting();
+        AppSettings::setForTesting([]);
         Config::forgetForTesting();
     }
 

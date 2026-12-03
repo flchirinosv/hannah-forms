@@ -396,6 +396,63 @@ class FormFichaLayoutTest
      * el color ni añadir sombra, que siguen siendo de cada variante — por eso
      * tampoco se le puede sumar `app-btn-primary`, que la pondría por encima.
      */
+    /**
+     * El sufijo público se edita en la ficha, con el prefijo `/e/`.
+     *
+     * El escenario que importa no es «existe un campo»: es que el título y la URL
+     * son dos campos distintos. Si el slug se derivara del título al guardar, este
+     * formulario tendría un aspecto perfecto y rompería todos los enlaces cada vez
+     * que el dueño corrigiera una falta. El prefijo visible y el valor original
+     * también son parte del contrato: el primero dice qué se está editando y el
+     * segundo es lo que `app.js` compara para decidir si pregunta.
+     */
+    public function testLaFichaEditaElSufijoConElPrefijoE(): void
+    {
+        $vista = self::vista();
+        $desde = strpos($vista, 'id="formUpdate"');
+        assertTrue($desde !== false, 'la ficha tiene el formulario de ajustes básicos');
+        $formulario = substr($vista, (int) $desde);
+        $hasta = strpos($formulario, '</form>');
+        assertTrue($hasta !== false, 'el formulario de ajustes cierra');
+        $formulario = substr($formulario, 0, (int) $hasta);
+
+        assertTrue(
+            str_contains($formulario, 'name="title"') && str_contains($formulario, 'name="slug"'),
+            'título y URL pública son dos campos: cambiar uno no reescribe el otro'
+        );
+        assertTrue(
+            str_contains($formulario, '<span class="input-group-text">/e/</span>')
+                && str_contains($formulario, 'name="slug"'),
+            'el campo muestra el prefijo /e/ que se usa en las rutas públicas'
+        );
+        assertTrue(
+            str_contains($formulario, 'data-vf-slug-original='),
+            'el valor original viaja en el markup para que el JS sepa cuándo hubo cambio'
+        );
+        assertTrue(
+            str_contains($formulario, 'dejan de funcionar'),
+            'la ayuda advierte de que cambiar la URL rompe enlaces, QR e iframes'
+        );
+        assertTrue(
+            str_contains($formulario, 'data-confirm-ok="Cambiar URL"'),
+            'el diálogo nombra la operación que se acepta: «Sí, continuar» no dice qué'
+        );
+    }
+
+    public function testElQrDelCompartirCambiaConElSlug(): void
+    {
+        $tarjeta = self::plantilla('dashboard/forms/_share_card.php');
+        assertTrue(
+            str_contains($tarjeta, '/qr.svg?v=<?= View::escape(rawurlencode((string) $form[\'slug\'])) ?>'),
+            'el QR lleva el slug como cache-buster: sin él, cambiar la URL deja '
+                . 'mostrando el QR antiguo hasta que el navegador descarte la imagen'
+        );
+        assertTrue(
+            str_contains($tarjeta, 'id="shareUrl"') && str_contains($tarjeta, 'View::escape($shareUrl)'),
+            'el enlace compartible se calcula en servidor desde el slug, nunca desde el cliente'
+        );
+    }
+
     public function testElAltoDelCtaDeFormularioEsElMismoDentroDeUnaTarjeta(): void
     {
         $cta = self::bloque('.app-form-cta');

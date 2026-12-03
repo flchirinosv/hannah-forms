@@ -92,8 +92,8 @@ pii, pid = create_form('[BT] H pii', 'bt-h-pii', [
 
 anon = vf.Http()
 def submit_files(form_slug, form_id, field_id, files):
-    s, h, _ = anon.get('/f/' + form_slug); tok = token_from(h)
-    return post_multipart(anon, '/f/' + form_slug, {'_token':tok}, [('field_%d[]'%field_id, n, d, c) for n,d,c in files])
+    s, h, _ = anon.get('/e/' + form_slug); tok = token_from(h)
+    return post_multipart(anon, '/e/' + form_slug, {'_token':tok}, [('field_%d[]'%field_id, n, d, c) for n,d,c in files])
 
 def last_meta(form_id, field_id):
     row = vf.db1(f'select id,value from answers where field_id={field_id} and submission_id in (select id from submissions where form_id={form_id}) order by id desc limit 1')
@@ -136,8 +136,8 @@ try:
     n1 = int(vf.db1(f'select count(*) from submissions where form_id={lim}')[0])
     R.check('H5', c in (200,422) and n1 == n0 and re.search(r'archivo|cantidad|m[aá]ximo', b5, re.I) is not None, f'dos con máximo 1: {c}, {n0}->{n1}')
 
-    s, h, _ = anon.get('/f/bt-h-uploads'); tok = token_from(h)
-    c, loc, b6 = post_multipart(anon, '/f/bt-h-uploads', {'_token':tok}, [('field_%d[]'%gid['F'], 'enorme.pdf', huge_pdf.read_bytes(), 'application/pdf')])
+    s, h, _ = anon.get('/e/bt-h-uploads'); tok = token_from(h)
+    c, loc, b6 = post_multipart(anon, '/e/bt-h-uploads', {'_token':tok}, [('field_%d[]'%gid['F'], 'enorme.pdf', huge_pdf.read_bytes(), 'application/pdf')])
     R.check('H6', c == 413 and re.search(r'grande|tama|413', b6, re.I) is not None, f'9MB > post_max_size: {c}')
 
     admin = vf.Http('admin@demo.com')
@@ -151,7 +151,7 @@ try:
 
     # H9 delete response and run the cleaner --dry-run
     # use the last H1 submission's answer id
-    s, h, _ = anon.get('/f/bt-h-uploads'); tok = token_from(h)
+    s, h, _ = anon.get('/e/bt-h-uploads'); tok = token_from(h)
     sid = int(vf.db1(f'select submission_id from answers where id={aid}')[0])
     s, page, _ = admin.get(f'/forms/{gen}/responses')
     tk = token_from(page)

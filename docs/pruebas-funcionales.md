@@ -4,7 +4,7 @@ Lista de comprobaciones para **detectar problemas** en una instalación, antes
 de un despliegue y después de cualquier cambio. Escrita contra el código
 (verificada contra el código).
 
-No sustituye a la suite automática (`php scripts/test.php`, 1436 casos): esa
+No sustituye a la suite automática (`php scripts/test.php`, 1444 casos): esa
 verifica reglas y casos límite sin navegador. Esta tabla verifica lo que solo
 se ve en pantalla: que algo se vea bien, que un botón esté donde debe, que el
 teclado funcione.
@@ -23,7 +23,7 @@ teclado funcione.
 | **P.** | Prioridad: **A** = bloqueante (rompe el uso o pierde datos), **M** = molestia real, **B** = estética. |
 | **Estado** | Lo rellenas tú: `OK`, `FALLA` o `N/A` (y por qué). |
 
-**654 pruebas** en 36 bloques (contadas con `grep -cE '^\| [A-Z]+[0-9]+[a-z]? \|'`;
+**661 pruebas** en 36 bloques (contadas con `grep -cE '^\| [A-Z]+[0-9]+[a-z]? \|'`;
 el 417 que decía aquí antes no cuadraba con el fichero y era un número
 recordado, no medido): A–Q, las regresiones (R) de fallos que ya
 existieron y se corrigieron, la tanda visual (S) de la ronda del constructor y
@@ -230,7 +230,7 @@ Para no perderte, prepara esto antes de empezar:
 | F17 | Con avance automático, un paso con un ranking de posiciones repetidas | No avanza solo: está incompleto aunque «pase» el navegador | M | |
 | F18 | Insertar el `<iframe>` de embed en una página **del mismo dominio** | El formulario se ve completo dentro del iframe | M | |
 | F18b | Insertar el mismo iframe en una página de **otro dominio** | El navegador lo bloquea, y es lo correcto: el embed solo se permite en el mismo origen | M | |
-| F19 | Abrir `/f/{slug}/embed` sin el embed activado | 403 | B | |
+| F19 | Abrir `/e/{slug}/embed` sin el embed activado | 403 | B | |
 | F20 | Cambiar el idioma con `?lang=en` (o el selector si existe) | La interfaz cambia a inglés | B | |
 | F21 | Elegir la 3.ª de 5 estrellas, y luego pasar el ratón por la 5.ª y salir | Se encienden 1..3; con el ratón encima se previsualizan 1..5 y al salir vuelve a 1..3; el valor enviado es «3» | A | |
 | F22 | Responder un ranking con los botones ▲▼ (mover una fila arriba y otra abajo) | Las filas se reordenan y los números se renumeran 1..N solos; se envía sin teclear ningún número y el orden guardado es el que se ve | A | |
@@ -588,6 +588,13 @@ deja en el quinto es un fallo de la misma clase que un `</div>` de más.
 | T22 | Con el mismo formulario y una respuesta que dé error de validación | Se repinta el mensaje de error y los campos que fallen, sin recargar y sin perder lo escrito | M | |
 | T23 | Cualquier acción de la ficha con el teclado | El aviso que sale se anuncia (región `role="status"`) y el foco no se pierde: no estás en el primer punto de partida del documento | A | |
 | T24 | Ficha con un formulario en revisión → mirarla en `/dashboard` | La insignia dice «En revisión» (con espacio), no «In_review»; lo mismo en el listado de `/admin` | M | |
+| T25 | Ficha de un formulario publicado → cambiar solo el sufijo junto a `/e/` y guardar | Antes sale el confirm con el botón «Cambiar URL»; después, sin recargar, el enlace, el QR y el iframe apuntan al nuevo `/e/{slug}` y el parámetro de caché del QR cambia. El título y la descripción siguen intactos | A | |
+| T26 | Cambiar el título y la descripción sin tocar el sufijo | La URL pública no se mueve y no aparece el aviso de enlaces rotos | A | |
+| T27 | Pulsar «Guardar» sin haber tocado el sufijo | No hay confirm; el aviso es el de siempre y no dice nada de enlaces anteriores | M | |
+| T28 | Cambiar el sufijo y cancelar el confirm | No se manda el POST: el campo sigue con el sufijo anterior y el enlace y el QR no cambian | A | |
+| T29 | Escribir un sufijo vacío, con mayúsculas o que ya usa otro formulario | No se guarda: el motivo sale junto al campo, el sufijo anterior sigue en la ficha y el enlace y el QR siguen apuntando a la URL antigua | A | |
+| T30 | Abrir el enlace, el QR o el iframe anteriores después del cambio | Los antiguos dejan de servir; no hay redirect a la nueva URL. Solo funcionan los que muestra la ficha | A | |
+| T31 | Repetir T25 con JavaScript deshabilitado | El POST normal recarga y el aviso dice «La URL pública cambió: los enlaces, QR e iframes anteriores dejan de funcionar.» | A | |
 
 ---
 

@@ -238,6 +238,47 @@ class AsyncFormActionsTest
     }
 
     /**
+     * Cambiar el sufijo por fetch actualiza la BD, repone el enlace y avisa.
+     *
+     * La tarjeta de compartir no se calcula en el navegador: `FormPanel::slots()`
+     * la vuelve a pintar con el slug recién guardado. Sin el hueco, el dueño
+     * vería «Cambios guardados» al lado de un enlace que ya no existe; y sin el
+     * aviso, un cambio sobre un formulario publicado rompería QR e iframes sin
+     * que nadie lo dijera.
+     */
+    public function testCambiarElSlugPorFetchReponeElEnlaceYAvisaDeLosViejos(): void
+    {
+        // El enlace y el QR solo existen en un publicado: comprobar el repintado
+        // sobre un borrador miraría el estado «publica para obtener el enlace».
+        $this->publish();
+        $antes = Form::find((int) self::$formId, false);
+        $r = $this->post('update', new FormController(), (int) self::$formId, [
+            'title'       => (string) $antes['title'],
+            'description' => (string) $antes['description'],
+            'slug'        => '  Nueva URL Publica!! ',
+        ]);
+
+        assertTrue($r['json']['ok'] ?? false, 'cambiar la URL por fetch responde ok');
+        $html = (array) ($r['json']['html'] ?? []);
+
+        $form = Form::find((int) self::$formId, false);
+        assertSame('nueva-url-publica', (string) $form['slug'], 'el slug se guarda normalizado');
+
+        assertTrue(
+            str_contains((string) ($html['vfSlotShare'] ?? ''), '/e/nueva-url-publica'),
+            'el enlace compartible repuesto apunta al slug nuevo'
+        );
+        assertTrue(
+            str_contains((string) ($html['vfSlotShare'] ?? ''), '/qr.svg?v=nueva-url-publica'),
+            'y el QR se repone con el cache-buster nuevo, no con el de antes'
+        );
+        assertTrue(
+            str_contains((string) ($r['json']['message'] ?? ''), 'dejan de funcionar'),
+            'el aviso dice qué pasa con los enlaces, QR e iframes anteriores'
+        );
+    }
+
+    /**
      * El caso invisible: guardar ajustes NO es «no tocar el estado». Con
      * revisión activa, guardar sobre un formulario aprobado lo deja en
      * borrador y borra la aprobación anterior, así que el hueco de la insignia

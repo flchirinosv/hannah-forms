@@ -238,13 +238,13 @@ try:
         code = vf.db1(f"SELECT code FROM form_participants WHERE form_id={fid} AND cedula='V-04'")[0]
         fld = vf.db1(f"SELECT id FROM fields WHERE form_id={fid} AND type='text' LIMIT 1")[0]
         hh = vf.Http()
-        s, html, _ = hh.get(f"/f/{slug}?t={code}"); tok = hh.csrf(html)
-        s, html, url = hh.req("POST", f"/f/{slug}?t={code}", {"_token": tok, f"field_{fld}": "hola"})
+        s, html, _ = hh.get(f"/e/{slug}?t={code}"); tok = hh.csrf(html)
+        s, html, url = hh.req("POST", f"/e/{slug}?t={code}", {"_token": tok, f"field_{fld}": "hola"})
         sid = int(vf.db1(f"SELECT id FROM submissions WHERE form_id={fid} ORDER BY id DESC LIMIT 1")[0])
         vf.mysql(f"UPDATE form_participants SET responded_at=NOW() WHERE code='{code}'")
         ah.req("POST", f"/forms/{fid}/responses/{sid}/delete", {"_token": ah.csrf(ah.get(f"/forms/{fid}/responses")[1])})
         marcada = vf.db1(f"SELECT responded_at FROM form_participants WHERE code='{code}'")[0]
-        rre, rhtml, _ = hh.get(f"/f/{slug}?t={code}")
+        rre, rhtml, _ = hh.get(f"/e/{slug}?t={code}")
         R.check("V24", str(marcada).upper() in ("", "NONE", "NULL") and rre == 200 and 'id="vfForm"' in rhtml, f"responded_at={marcada} re={rre}")
 
         # V22 — fuera de roster solo la tarjeta de acceso normal.

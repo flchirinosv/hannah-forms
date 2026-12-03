@@ -46,7 +46,7 @@ Longitud mínima de contraseña: **10** (`Auth::PASSWORD_MIN`), en los tres siti
 | POST | `/forms` | auth, csrf | Crear (body `title`, `description`; `settings` opcional). 302 → builder. Título ≤ 190. Rate limit `dash:create` por usuario |
 | GET | `/forms/{int}` | auth | Detalle del formulario + ficha (título, campos, ajustes operativos, enlace). La tarjeta de acceso y el listado viven en `/forms/{int}/access` |
 | GET | `/forms/{int}/access` | auth | Pantalla de acceso y participantes: tarjeta de acceso (allowlist F4) + panel del listado `roster` (búsqueda, paginación y orden por `?q=&page=&sort=`). Con `X-Requested-With: XMLHttpRequest` y modo `roster` responde solo `{ok, message, html: {rosterList: …}}` (la búsqueda AJAX); sin esa cabecera sirve la pantalla entera. Mismos guards que la ficha (`canEdit`) |
-| POST | `/forms/{int}/update` | auth, csrf | Actualizar título/descripción |
+| POST | `/forms/{int}/update` | auth, csrf | Actualizar título/descripción y, si viene `slug`, el sufijo público `/e/{slug}`. Sin `slug` no se toca; con cambio válido devuelve el hueco `vfSlotShare` repintado y un aviso sobre los enlaces anteriores |
 | POST | `/forms/{int}/settings` | auth, csrf | Ajustes **operativos** (acceso, agenda, cupo, avisos, webhook, mensaje final, revisión, idioma). Fusiona con `FormSettings::merge()` y solo escribe `FormSettings::DASHBOARD_BLOCKS` |
 | POST | `/forms/{int}/delete` | auth, csrf | Eliminar formulario y respuestas |
 | POST | `/forms/{int}/publish` | auth, csrf | Cambiar estado a `published` |
@@ -128,9 +128,9 @@ se llena sola, el dueño lo envía a revisión con su botón.
 
 | Método | Ruta | Middleware | Descripción |
 |--------|------|------------|-------------|
-| POST | `/f/{slug}/access` | csrf | Pedir acceso (403 si el formulario está en `email`/`allowlist` sin token). Respuesta uniforme |
-| POST | `/f/{slug}/access/embed` | csrf | Ídem para el iframe de embed |
-| POST | `/f/{slug}/code` | csrf | Canjear el código personal de un formulario de listado (`roster`): 404 si no lo es, PRG a `/f/{slug}?t=<código>` o a la puerta. Rate limit de 10 intentos/15 min por formulario+IP y por código, contando los fallidos; respuesta uniforme |
+| POST | `/e/{slug}/access` | csrf | Pedir acceso (403 si el formulario está en `email`/`allowlist` sin token). Respuesta uniforme |
+| POST | `/e/{slug}/access/embed` | csrf | Ídem para el iframe de embed |
+| POST | `/e/{slug}/code` | csrf | Canjear el código personal de un formulario de listado (`roster`): 404 si no lo es, PRG a `/e/{slug}?t=<código>` o a la puerta. Rate limit de 10 intentos/15 min por formulario+IP y por código, contando los fallidos; respuesta uniforme |
 | POST | `/forms/{int}/access/email` | auth, csrf | Añadir un email a la allowlist (modo `allowlist`). Con `X-Requested-With: XMLHttpRequest` responde JSON (`ok`, `email`, `message`, `html`, `count`) en vez del 302 con flash |
 | POST | `/forms/{int}/access/email/remove` | auth, csrf | Quitar email y revocar sus tokens (transacción) |
 | POST | `/forms/{int}/access/link` | auth, csrf-header | Emitir/copiar enlace de acceso para un email de la lista (JSON) |
@@ -196,7 +196,7 @@ pinte el GET siguiente.
 
 ### La puerta del listado
 
-Con el formulario en modo `roster`, `GET /f/{slug}` y `GET /f/{slug}/embed` pintan la
+Con el formulario en modo `roster`, `GET /e/{slug}` y `GET /e/{slug}/embed` pintan la
 página de identificación (`views/fill/access.php`, con un campo de código) y el `POST`
 del formulario **corta con 403** si no hay acceso: el corte va antes que `post-max` y
 que `csrf`.
@@ -214,10 +214,10 @@ formulario en ese modo solo se alcanza si alguien edita sus ajustes a mano.
 
 | Método | Ruta | Middleware | Descripción |
 |--------|------|------------|-------------|
-| GET | `/f/{slug}` | — | Muestra el formulario (páginas `closed`/`draft`/`in_review` si aplica; 403 si `email`/`allowlist`/**`roster`** sin acceso) |
-| POST | `/f/{slug}` | post-max, csrf | Enviar respuestas. **Rate limit: 10 por IP+formulario cada 10 min (429)**. El 403 de acceso va ANTES del `post-max` y del `csrf` |
-| GET | `/f/{slug}/thanks` | — | Gracias, identificado por `submissions.public_token` (`?t=`), nunca por el `id` |
-| GET | `/f/{slug}/embed` | — | Embebible (solo con `settings.embed.enabled`) |
+| GET | `/e/{slug}` | — | Muestra el formulario (páginas `closed`/`draft`/`in_review` si aplica; 403 si `email`/`allowlist`/**`roster`** sin acceso) |
+| POST | `/e/{slug}` | post-max, csrf | Enviar respuestas. **Rate limit: 10 por IP+formulario cada 10 min (429)**. El 403 de acceso va ANTES del `post-max` y del `csrf` |
+| GET | `/e/{slug}/thanks` | — | Gracias, identificado por `submissions.public_token` (`?t=`), nunca por el `id` |
+| GET | `/e/{slug}/embed` | — | Embebible (solo con `settings.embed.enabled`) |
 
 Campos: `_token` + `field_{id}` por pregunta. Los campos ocultos por lógica condicional
 no se validan ni persisten (decisión autoritativa del servidor). Errores de validación

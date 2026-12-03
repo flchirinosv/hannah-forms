@@ -39,7 +39,7 @@ try:
             R.check('R2', ok2, f'O1-O8={oks} 404={txt404.strip()[:180]!r}')
 
             # R3 — «Siguiente» no devuelve el foco a <body>.
-            s.goto('/f/feedback-de-curso-multi-paso-copia', wait=600)
+            s.goto('/e/feedback-de-curso-multi-paso-copia', wait=600)
             inp3 = s.page.locator('input[name="field_277232"]')
             if inp3.count():
                 inp3.first.fill('Curso R3')
@@ -75,7 +75,7 @@ try:
             R.check('R5', ok5, str(d5))
 
             # R6 — scale/NPS/estrellas conservan un tabulador y el CSS de foco.
-            s.goto('/f/bt-todos-los-tipos', wait=600)
+            s.goto('/e/bt-todos-los-tipos', wait=600)
             d6 = s.page.evaluate("""() => {
                 const inp=[...document.querySelectorAll('.scale-selector input[type=radio], .nps-selector input[type=radio], .star-selector input[type=radio]')];
                 return {n:inp.length, enfocables:inp.filter(e=>getComputedStyle(e).display!=='none' && e.tabIndex===0).length,

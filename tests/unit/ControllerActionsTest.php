@@ -476,7 +476,7 @@ class ControllerActionsTest
             // interesante. Sin esto el smoke solo comprobaría que un POST vacío no
             // revienta, que es la mitad fácil.
             $post['email'] = 'humo-acceso-' . bin2hex(random_bytes(3)) . '@test.local';
-        } elseif (preg_match('#^/f/#', $path) === 1) {
+        } elseif (preg_match('#^/e/#', $path) === 1) {
             $post['field_' . self::$fieldId] = 'valor humo';
             $post['_vf_hp'] = '';
         }

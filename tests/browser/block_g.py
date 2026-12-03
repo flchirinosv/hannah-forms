@@ -80,7 +80,7 @@ try:
     anon = vf.Http()
     # G1 every operator behaves as labelled
     with vf.VF(R) as v:
-        v.goto('/f/bt-g-operadores')
+        v.goto('/e/bt-g-operadores')
         t = v.page.locator('#field_%d' % oid['T'])
         def vis():
             return {k: v.page.locator('[data-vf-field-id="%d"]' % oid[k]).is_visible() for k in ['EQ','NEQ','CON','NCON','FILL','EMPTY','RE']}
@@ -94,11 +94,11 @@ try:
 
     # G2 required field not shown does not block submit; shown does
     n0 = int(vf.db1(f'select count(*) from submissions where form_id={g2}')[0])
-    s, h, _ = anon.get('/f/bt-g-cond-required'); tok = token_from(h)
-    code1, _, body1 = post_capture(anon, '/f/bt-g-cond-required', {'_token':tok,'field_%d'%g2id['A']:'No'})
+    s, h, _ = anon.get('/e/bt-g-cond-required'); tok = token_from(h)
+    code1, _, body1 = post_capture(anon, '/e/bt-g-cond-required', {'_token':tok,'field_%d'%g2id['A']:'No'})
     n1 = int(vf.db1(f'select count(*) from submissions where form_id={g2}')[0])
-    s, h, _ = anon.get('/f/bt-g-cond-required'); tok = token_from(h)
-    code2, _, body2 = post_capture(anon, '/f/bt-g-cond-required', {'_token':tok,'field_%d'%g2id['A']:'Sí'})
+    s, h, _ = anon.get('/e/bt-g-cond-required'); tok = token_from(h)
+    code2, _, body2 = post_capture(anon, '/e/bt-g-cond-required', {'_token':tok,'field_%d'%g2id['A']:'Sí'})
     n2 = int(vf.db1(f'select count(*) from submissions where form_id={g2}')[0])
     R.check('G2', n1 == n0 + 1 and n2 == n1, f'oculto {code1} {n0}->{n1}; visible {code2} {n1}->{n2}')
 
@@ -107,10 +107,10 @@ try:
     cfg = base_settings(); cfg['randomize']['questions'] = True
     vf.mysql(f"update forms set settings={sq(json.dumps(cfg,ensure_ascii=False))} where id=263816")
     try:
-        s, h, _ = anon.get('/f/bt-p-blico-simple')
+        s, h, _ = anon.get('/e/bt-p-blico-simple')
         order = re.findall(r'data-vf-field-id="(\d+)"', h)
         tok = token_from(h)
-        code, _, body = post_capture(anon, '/f/bt-p-blico-simple', {'_token':tok,'field_277208':'','field_277210[]':'Sí'})
+        code, _, body = post_capture(anon, '/e/bt-p-blico-simple', {'_token':tok,'field_277208':'','field_277210[]':'Sí'})
         err_order = re.findall(r'data-vf-field-id="(\d+)"', body)
     finally:
         vf.mysql(f"update forms set settings={sq(json.dumps(orig,ensure_ascii=False))} where id=263816")
@@ -118,7 +118,7 @@ try:
 
     # G4-G6 skipped step, progress denominator and footer/block numbering
     with vf.VF(R) as v:
-        v.goto('/f/bt-g-skip')
+        v.goto('/e/bt-g-skip')
         first_block = v.page.locator('.vf-page-block:visible').get_attribute('aria-label')
         first_foot = v.page.locator('.vf-page-footer:visible').inner_text().replace('\n',' ')
         v.page.locator('input[name="field_%d"][value="No"]' % sid['A']).evaluate("e=>{e.checked=true;e.dispatchEvent(new Event('change',{bubbles:true}))}")

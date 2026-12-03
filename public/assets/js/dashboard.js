@@ -68,7 +68,7 @@
      * Copia texto tal cual. `copyLink` le antepone el origen, pero el enlace de
      * acceso (F4) llega ABSOLUTO desde el servidor —que es quien sabe cuál es la
      * URL pública real, con `PublicUrl`— y anteponerle el origen lo convertiría
-     * en `http://localhost/https://formularios.example/f/...`.
+     * en `http://localhost/https://formularios.example/e/...`.
      */
     function copyText(text, okMsg) {
         const done = () => toast(okMsg || 'Copiado');

@@ -20,7 +20,7 @@
  *
  * Esta página NO es el formulario: es la puerta. Por eso no lleva `fill.js`
  * (no hay nada que avanzar) ni los scripts de la barra de progreso, y por eso el
- * `<form>` es un POST normal contra `/f/{slug}/access`, no el `vfForm`.
+ * `<form>` es un POST normal contra `/e/{slug}/access`, no el `vfForm`.
  *
  * El texto depende del modo y no se unifica a propósito: el respondiente SÍ tiene
  * que saber si el formulario es "para cualquiera con un correo" o "solo para los
@@ -114,12 +114,12 @@ $t = static fn (string $key, array $params = []): string => I18n::t($key, $local
                   // si el correo se pierde. ?>
             <?php if (empty($sent)): ?>
             <?php /* El destino depende del modo y solo del modo: el código se
-                     canjea en `/f/{slug}/code`, que es un PRG que redirige a la
+                     canjea en `/e/{slug}/code`, que es un PRG que redirige a la
                      puerta con `?t=`. En un embed NO hay variante con `/embed`
                      porque el canje redirige el frame entero, que es justo lo que
                      se quiere. */ ?>
             <form method="post"
-                  action="/f/<?= View::escape((string) $form['slug']) ?><?= $isRoster
+                  action="/e/<?= View::escape((string) $form['slug']) ?><?= $isRoster
                       ? '/code'
                       : '/access' . ($embed ? '/embed' : '') ?>"
                   id="vfAccessForm" novalidate>

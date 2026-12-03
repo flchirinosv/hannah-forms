@@ -394,7 +394,12 @@
          * `vfConfirmed` el diálogo se abriría una vez por cada vez que el
          * formulario se reintentara, y con un formulario reenviado por el
          * navegador eso es un bucle de diálogos. */
-        var msg = form.getAttribute('data-confirm');
+        var slugInput = form.querySelector('[name="slug"][data-vf-slug-original]');
+        var slugMsg = '';
+        if (slugInput && String(slugInput.value || '') !== String(slugInput.getAttribute('data-vf-slug-original') || '')) {
+            slugMsg = 'Vas a cambiar la URL pública. Los enlaces, QR e iframes anteriores dejan de funcionar.';
+        }
+        var msg = form.getAttribute('data-confirm') || slugMsg;
         if (msg && form !== vfConfirmed) {
             /* Se previene DESPUÉS de la respuesta, no antes: si el diálogo (o el
              * `confirm()` nativo) dice que sí, la `preventDefault()` de la línea
@@ -484,6 +489,9 @@
 
                 vfApplySlots(r.json.html);
                 vfSyncTitle(form);
+                if (slugInput) {
+                    slugInput.setAttribute('data-vf-slug-original', String(slugInput.value || ''));
+                }
 
                 // `redirect` es para las acciones cuya pantalla ya no existe
                 // (eliminar el formulario, borrar la última respuesta): no hay

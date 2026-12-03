@@ -3,7 +3,7 @@
  * F3 — Aviso de que un formulario espera revisión.
  * Datos: $form (['id','title']), $owner, $url, $locale.
  *
- * El enlace va al panel, NO al enlace público: desde `/f/{slug}` se vería la
+ * El enlace va al panel, NO al enlace público: desde `/e/{slug}` se vería la
  * página de «en revisión», y el revisor no podría hacer nada con ella. Es
  * además la razón por la que el aviso es opcional: en una instalación de un
  * solo usuario el correo solo puede llegar a uno mismo.

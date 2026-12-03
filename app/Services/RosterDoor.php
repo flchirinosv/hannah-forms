@@ -36,12 +36,12 @@ final class RosterDoor
         $fila = FormParticipant::findByCodeInForm((int) $form['id'], self::normalizar($codigo));
         if ($fila === null) {
             self::$lastMotivo = 'not_found';
-            SecurityLog::record('roster.code_rejected', 'código no válido en /f/' . $form['slug']);
+            SecurityLog::record('roster.code_rejected', 'código no válido en /e/' . $form['slug']);
             return null;
         }
         if (!empty($fila['responded_at'])) {
             self::$lastMotivo = 'used';
-            SecurityLog::record('roster.code_rejected', 'código ya utilizado en /f/' . $form['slug']);
+            SecurityLog::record('roster.code_rejected', 'código ya utilizado en /e/' . $form['slug']);
             return null;
         }
         self::$lastMotivo = 'ok';
@@ -55,7 +55,7 @@ final class RosterDoor
         if ($fila !== null) {
             if (!empty($fila['responded_at'])) {
                 self::$lastMotivo = 'used';
-                SecurityLog::record('roster.code_rejected', 'credencial ya utilizada en /f/' . $form['slug']);
+                SecurityLog::record('roster.code_rejected', 'credencial ya utilizada en /e/' . $form['slug']);
                 return null;
             }
             self::$lastMotivo = 'ok';
@@ -65,18 +65,18 @@ final class RosterDoor
         $identificador = FormParticipant::identifierOf(Form::settings((int) $form['id']));
         $valorTrim = trim($valor);
         if ($valorTrim === '' || $identificador === 'codigo') {
-            SecurityLog::record('roster.code_rejected', 'credencial no válida en /f/' . $form['slug']);
+            SecurityLog::record('roster.code_rejected', 'credencial no válida en /e/' . $form['slug']);
             return null;
         }
 
         $fila = FormParticipant::findByIdentifier((int) $form['id'], $identificador, $valorTrim);
         if ($fila === null) {
-            SecurityLog::record('roster.code_rejected', 'credencial no válida en /f/' . $form['slug']);
+            SecurityLog::record('roster.code_rejected', 'credencial no válida en /e/' . $form['slug']);
             return null;
         }
         if (!empty($fila['responded_at'])) {
             self::$lastMotivo = 'used';
-            SecurityLog::record('roster.code_rejected', 'credencial ya utilizada en /f/' . $form['slug']);
+            SecurityLog::record('roster.code_rejected', 'credencial ya utilizada en /e/' . $form['slug']);
             return null;
         }
         self::$lastMotivo = 'ok';

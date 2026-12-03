@@ -45,8 +45,8 @@ try:
         {'key':'C','type':'text','label':'Comentario','position':4},
     ], owner=2)
     anon = vf.Http()
-    s, h, _ = anon.get('/f/bt-j-pii'); tk = token(h)
-    st, _, _ = anon.req('POST', '/f/bt-j-pii', {
+    s, h, _ = anon.get('/e/bt-j-pii'); tk = token(h)
+    st, _, _ = anon.req('POST', '/e/bt-j-pii', {
         '_token': tk,
         f'field_{ids["N"]}': 'Persona Secreta',
         f'field_{ids["E"]}': 'juan@ejemplo.com',

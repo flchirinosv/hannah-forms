@@ -50,7 +50,7 @@ try:
             f"status={s2} url={url2}")
 
     s3, fh, _ = ah.get("/forms/263816")
-    R.check("AH3", s3 == 200 and "https://formularios.midominio.com/f/bt-p-blico-simple" in fh,
+    R.check("AH3", s3 == 200 and "https://formularios.midominio.com/e/bt-p-blico-simple" in fh,
             "enlace usa URL pública")
 
     s4, h4, _ = save({"instance_public_url": "https://formularios.midominio.com", "instance_timezone": "America/Bogota", "instance_locale": ""})

@@ -68,7 +68,7 @@ def modo(fid):
 
 def pub_get(slug):
     cli = vf.Http()
-    s, html, url = cli.get(f"/f/{slug}")
+    s, html, url = cli.get(f"/e/{slug}")
     return cli, s, html, url
 
 def reset_code_limits():
@@ -206,8 +206,8 @@ try:
     reset_code_limits()
     slug10 = vf.db1(f"SELECT slug FROM forms WHERE id={f10}")[0]
     cli10 = vf.Http()
-    _, htmlg, _ = cli10.get(f"/f/{slug10}")
-    s11, body11, url11 = cli10.req("POST", f"/f/{slug10}/code",
+    _, htmlg, _ = cli10.get(f"/e/{slug10}")
+    s11, body11, url11 = cli10.req("POST", f"/e/{slug10}/code",
                                    {"_token": cli10.csrf(htmlg), "code": codes10[0]})
     R.check("W11", s11 == 200 and f"?t={codes10[0]}" in url11, f"{s11} {url11}")
 
@@ -215,7 +215,7 @@ try:
     s12, j12 = settings(f10, {"access_mode": "public"})
     n12 = int(vf.db1(f"SELECT COUNT(*) FROM form_participants WHERE form_id={f10}")[0])
     c12 = int(vf.db1(f"SELECT COUNT(*) FROM form_participant_fields WHERE form_id={f10}")[0])
-    _, html12, _ = vf.Http().get(f"/f/{slug10}")
+    _, html12, _ = vf.Http().get(f"/e/{slug10}")
     R.check("W12", modo(f10) == "public" and n12 == 3 and c12 == 1
             and "vfAccessForm" not in html12, f"{j12} n={n12} c={c12}")
 
@@ -233,7 +233,7 @@ try:
                 f"roster={a10!r} public={apub!r}")
 
         # W14 — la puerta con cédula pide la cédula.
-        v.goto(f"/f/{slug_gate}", wait=700)
+        v.goto(f"/e/{slug_gate}", wait=700)
         w14 = v.page.evaluate("""()=>({label:document.querySelector('label[for=vfAccessCode]')?.textContent.trim(),
             ph:document.getElementById('vfAccessCode')?.placeholder,
             note:document.querySelector('.fill-container p.small.text-muted.mt-3.mb-0')?.textContent||''})""")
@@ -242,7 +242,7 @@ try:
 
         # W15 — con identificador código, el campo pide los 16 caracteres.
         settings(fgate, {"access_mode": "roster", "access_identifier": "codigo"})
-        v.goto(f"/f/{slug_gate}", wait=700)
+        v.goto(f"/e/{slug_gate}", wait=700)
         w15 = v.page.evaluate("""()=>({label:document.querySelector('label[for=vfAccessCode]')?.textContent.trim(),
             ph:document.getElementById('vfAccessCode')?.placeholder})""")
         R.check("W15", w15["label"] == "Tu código personal" and "16 caracteres" in (w15["ph"] or ""), str(w15))
@@ -251,8 +251,8 @@ try:
     settings(fgate, {"access_mode": "roster", "access_identifier": "correo"})
     reset_code_limits()
     cli16 = vf.Http()
-    _, h16, _ = cli16.get(f"/f/{slug_gate}")
-    s16, b16, u16 = cli16.req("POST", f"/f/{slug_gate}/code",
+    _, h16, _ = cli16.get(f"/e/{slug_gate}")
+    s16, b16, u16 = cli16.req("POST", f"/e/{slug_gate}/code",
                               {"_token": cli16.csrf(h16), "code": "W17-1"})
     R.check("W16", s16 == 200 and "Ese correo no está en la lista." in b16
             and "Esa cédula no está en la lista." not in b16, f"{s16} {u16}")
@@ -261,8 +261,8 @@ try:
     settings(fgate, {"access_mode": "roster", "access_identifier": "cedula"})
     reset_code_limits()
     cli17 = vf.Http()
-    _, h17, _ = cli17.get(f"/f/{slug_gate}")
-    s17, b17, u17 = cli17.req("POST", f"/f/{slug_gate}/code",
+    _, h17, _ = cli17.get(f"/e/{slug_gate}")
+    s17, b17, u17 = cli17.req("POST", f"/e/{slug_gate}/code",
                               {"_token": cli17.csrf(h17), "code": "W17-1"})
     R.check("W17", s17 == 200 and f"?t={code_gate}" in u17 and "Acceso restringido" not in b17,
             f"{s17} {u17}")

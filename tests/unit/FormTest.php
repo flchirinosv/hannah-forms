@@ -112,6 +112,64 @@ class FormTest
         assertSame(2, count($updated['logic']['rules']));
     }
 
+    public function testNormalizarSlugQuitaMayusculasYEspacios(): void
+    {
+        assertSame('encuesta-norte-2026', Form::normalizeSlug('  Encuesta Norte 2026!! '));
+    }
+
+    public function testActualizarSlugCambiaLaUrlPublica(): void
+    {
+        $form = Form::find((int) $this->formId, false);
+        Form::update(
+            (int) $this->formId,
+            (string) $form['title'],
+            (string) $form['description'],
+            (string) $form['status'],
+            '  Nueva URL pública!! '
+        );
+        assertSame('nueva-url-p-blica', (string) Form::find((int) $this->formId, false)['slug']);
+
+        Form::update(
+            (int) $this->formId,
+            (string) $form['title'],
+            (string) $form['description'],
+            (string) $form['status'],
+            'nueva-url-p-blica'
+        );
+        assertSame('nueva-url-p-blica', (string) Form::find((int) $this->formId, false)['slug']);
+    }
+
+    public function testActualizarSinSlugNoLoToca(): void
+    {
+        $antes = (string) Form::find((int) $this->formId, false)['slug'];
+        Form::update((int) $this->formId, 'Otro título', 'Otra descripción');
+        $form = Form::find((int) $this->formId, false);
+        assertSame('Otro título', (string) $form['title']);
+        assertSame($antes, (string) $form['slug']);
+    }
+
+    public function testUnSlugDuplicadoSeRechaza(): void
+    {
+        $otroId = Form::create((int) $this->userId, 'Otro formulario');
+        try {
+            Form::update((int) $this->formId, 'Mi formulario de prueba', '', 'draft', 'otro-formulario');
+            fail('un slug ya usado no puede guardarse');
+        } catch (\RuntimeException $e) {
+            assertTrue(str_contains($e->getMessage(), 'Ya existe otro formulario'));
+        }
+        assertSame('otro-formulario', (string) Form::find($otroId, false)['slug']);
+    }
+
+    public function testUnSlugVacioSeRechaza(): void
+    {
+        try {
+            Form::update((int) $this->formId, 'Mi formulario de prueba', '', 'draft', '!!!');
+            fail('un slug sin caracteres válidos no puede guardarse');
+        } catch (\InvalidArgumentException $e) {
+            assertTrue(str_contains($e->getMessage(), 'entre 1 y 190'));
+        }
+    }
+
     public function tearDown(): void
     {
         if ($this->userId !== null) {

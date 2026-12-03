@@ -97,7 +97,7 @@ $filtroQs = static function (array $cambios) use ($filtros): string {
                             <div class="d-flex gap-2 mt-auto">
                                 <a href="/forms/<?= (int) $form['id'] ?>" class="btn btn-sm btn-outline-secondary"><i class="fa-solid fa-sliders me-1"></i>Configurar</a>
                                 <a href="/forms/<?= (int) $form['id'] ?>/analytics" class="btn btn-sm btn-outline-success app-btn-icon" title="Analítica"><i class="fa-solid fa-chart-column"></i></a>
-                                <a href="/f/<?= View::escape($form['slug']) ?>" target="_blank" class="btn btn-sm btn-outline-info app-btn-icon" title="Ver público"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+                                <a href="/e/<?= View::escape($form['slug']) ?>" target="_blank" class="btn btn-sm btn-outline-info app-btn-icon" title="Ver público"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
                             </div>
                         </div>
                     </div>

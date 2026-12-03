@@ -856,7 +856,16 @@ formularios de otra gente, ponte de acuerdo con el orden antes de empezar.
 ### 8.2 Compartir
 
 Desde la ficha del formulario: **enlace**, **código QR** y **embed**. Los tres
-salen de `APP_PUBLIC_URL` si está definido, y si no, del host de la petición.
+salen de `APP_PUBLIC_URL` si está definido, y si no, del host de la petición, y
+apuntan a `/e/{slug}`.
+
+El sufijo `slug` **no se calcula del título**: se edita en la ficha, en el campo
+que aparece junto al prefijo `/e/`. Cambiar el título no cambia la URL; cambiar
+solo el sufijo y guardar pide confirmación (**Cambiar URL**) y avisa de que los
+enlaces, el QR y los iframes anteriores dejan de funcionar. No hay una URL
+intermedia ni una redirección desde la antigua: vuelve a repartir la nueva. El
+sufijo solo admite minúsculas, números y guiones, y no puede repetirse en otra
+ficha. La tarjeta *Enlace para compartir* y el QR se actualizan al guardar.
 
 El embed es un `<iframe>`, y **solo funciona si la página que lo inserta está
 en el mismo dominio**: la ruta de embed envía `X-Frame-Options: SAMEORIGIN` y

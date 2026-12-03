@@ -73,8 +73,8 @@ class AsyncActionsJsTest
         // «| Fallidos: 0» va en la misma línea y hace falta para atar las dos
         // mitades del resumen.
         assertTrue(
-            preg_match('/^Arranques: 116 \| Fallidos: 0$/m', $text) === 1,
-            'el arnés no llegó a sus 116 casos, o alguno falló:\n' . $text
+            preg_match('/^Arranques: 125 \| Fallidos: 0$/m', $text) === 1,
+            'el arnés no llegó a sus 125 casos, o alguno falló:\n' . $text
         );
     }
 

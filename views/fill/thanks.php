@@ -1,7 +1,7 @@
 <?php
 use App\Core\View;
 
-// PRG (P6): este template se sirve SOLO vía GET /f/{slug}/thanks, nunca como
+// PRG (P6): este template se sirve SOLO vía GET /e/{slug}/thanks, nunca como
 // respuesta directa al POST (evita reenvíos al refrescar).
 $settings = $settings ?? [];
 $thanks = $settings['thanks'] ?? [];
@@ -101,7 +101,7 @@ $quizTypeLabel = static function (string $type) use ($locale): string {
             </div>
             <?php endif; ?>
 
-            <a href="/f/<?= View::escape($form['slug']) ?>" class="btn btn-outline-primary"><i class="fa-solid fa-rotate-left me-1"></i><?= $t('thanks.again') ?></a>
+            <a href="/e/<?= View::escape($form['slug']) ?>" class="btn btn-outline-primary"><i class="fa-solid fa-rotate-left me-1"></i><?= $t('thanks.again') ?></a>
         </div>
     </div>
 </div>

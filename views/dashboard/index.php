@@ -172,7 +172,7 @@ $relativeTs = static function (string $timestamp): string {
             $subCount = (int) ($form['submissions_count'] ?? 0);
             $lastAt = (string) ($form['last_submission_at'] ?? '');
             $lastText = $relativeTs($lastAt);
-            $publicUrl = '/f/' . $form['slug'];
+            $publicUrl = '/e/' . $form['slug'];
             ?>
             <div class="col-md-6 col-xl-4 app-dash-card-col paginate-item"
                  data-status="<?= View::escape($form['status']) ?>"

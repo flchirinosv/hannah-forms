@@ -40,7 +40,7 @@ use App\Services\ReviewPolicy;
  *    vez» y el contenido que se publica después no lo miró nadie. En borrador
  *    el dueño decide cuándo volver a enviarlo a revisión.
  *  - Que el aviso por correo sea opt-in y que apunte al panel, no al enlace
- *    público (desde `/f/{slug}` el revisor no podría hacer nada).
+ *    público (desde `/e/{slug}` el revisor no podría hacer nada).
  *  - Que la política sea de la INSTANCIA y la exención del DUEÑO: con la
  *    política encendida, el permiso `forms.publish_without_review` del dueño
  *    (por su rol o por un grupo) es lo único que le deja publicar directo, y no
@@ -662,7 +662,7 @@ class FormReviewTest
         );
         assertTrue(
             str_contains($envelope['html'], 'https://forms.example.com/review'),
-            'el enlace va a la BANDEJA: desde /f/{slug} el revisor no podría aprobar nada, y la ficha del dueño le da 403'
+            'el enlace va a la BANDEJA: desde /e/{slug} el revisor no podría aprobar nada, y la ficha del dueño le da 403'
         );
         assertTrue(str_contains($envelope['html'], 'Formulario con revisi'), 'y nombra el formulario');
         assertTrue(
@@ -785,7 +785,7 @@ class FormReviewTest
     private function renderFill(): string
     {
         $_SERVER['REQUEST_METHOD'] = 'GET';
-        $_SERVER['REQUEST_URI'] = '/f/' . (string) self::$slug;
+        $_SERVER['REQUEST_URI'] = '/e/' . (string) self::$slug;
         ob_start();
         try {
             (new FillController())->show((string) self::$slug);
@@ -800,7 +800,7 @@ class FormReviewTest
     {
         $_POST = [];
         $_SERVER['REQUEST_METHOD'] = 'POST';
-        $_SERVER['REQUEST_URI'] = '/f/' . (string) self::$slug;
+        $_SERVER['REQUEST_URI'] = '/e/' . (string) self::$slug;
         Response::setRecordHalt(true);
         ob_start();
         try {

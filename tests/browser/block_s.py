@@ -147,7 +147,7 @@ try:
                 f"página={d1} campo={d1b}")
 
         # S2 — cabecera apagada: no hay icono/título/desc, pero el paso sigue.
-        v.goto(f"/f/{slug_off}", wait=700)
+        v.goto(f"/e/{slug_off}", wait=700)
         b1 = v.page.locator(".vf-page-block").nth(0)
         s2 = {"blocks": v.page.locator(".vf-page-block").count(), "head": b1.locator(".vf-page-head").count(),
               "foot": b1.locator(".vf-page-footer").inner_text(), "aria": b1.get_attribute("aria-label") or "",
@@ -162,7 +162,7 @@ try:
                 and "Página 1" not in v.page.locator(".vf-page-block").nth(0).inner_text(), "recarga sin cabecera")
 
         # S4 — al encenderla vuelve icono ámbar y separador fino, sin caja/fondo.
-        v.goto(f"/f/{slug_on}", wait=700)
+        v.goto(f"/e/{slug_on}", wait=700)
         head = v.page.locator(".vf-page-head").first
         s4 = {"head": v.page.locator(".vf-page-head").count(), "title": head.locator(".vf-page-title").inner_text(),
               "icon": head.locator(".vf-page-icon i").count(), "bg": head.evaluate("e => getComputedStyle(e).backgroundColor")}
@@ -174,7 +174,7 @@ try:
                 f"{s4} css_head={head_css[:80]!r}")
 
         # S5 — sección publicada sin tinte en los hijos.
-        v.goto(f"/f/{slug_sec}", wait=700)
+        v.goto(f"/e/{slug_sec}", wait=700)
         sec_css = block(".vf-section-children", css_txt)
         s5 = {"section": v.page.locator(".vf-section-block").count(),
               "children": v.page.locator(".vf-section-children [data-vf-field-id]").count(),
@@ -198,7 +198,7 @@ try:
                 f"{s7} css={ctrl_css[:100]!r}")
 
         # S8 — publicado: ni rastro del texto de las reglas, y siguen omitiendo.
-        v.goto(f"/f/{slug_logic}", wait=700)
+        v.goto(f"/e/{slug_logic}", wait=700)
         body_txt = v.page.locator("body").inner_text()
         s8 = v.page.evaluate("""() => {
             const vis = sel => { const e = document.querySelector(sel); if (!e) return false;
@@ -267,7 +267,7 @@ try:
         v.page.evaluate("localStorage.clear()")
 
         # S14 — fondo claro en la página y tarjeta blanca.
-        v.goto(f"/f/{slug_theme}", wait=700)
+        v.goto(f"/e/{slug_theme}", wait=700)
         s14 = v.page.evaluate("""() => { const st=document.querySelector('style[data-vf-theme], style'); return {
             bodyBg: getComputedStyle(document.querySelector('.fill-body')).backgroundColor,
             cardBg: getComputedStyle(document.querySelector('.vf-field-card')).backgroundColor,
@@ -278,7 +278,7 @@ try:
 
         # S15 — fondo oscuro legible: tarjeta blanca y tinta clara del degradado.
         set_settings(fid_theme, lambda s: s["theme"].update({"background": "#111827"}))
-        v.goto(f"/f/{slug_theme}", wait=700)
+        v.goto(f"/e/{slug_theme}", wait=700)
         s15 = v.page.evaluate("""() => { const st=[...document.querySelectorAll('style')].map(s=>s.textContent).join(' ');
             const card=getComputedStyle(document.querySelector('.vf-field-card')).backgroundColor;
             return {style: st, card}; }""")
@@ -286,7 +286,7 @@ try:
                 and "background:#fff" in block(".vf-field-card", css_txt).replace(" ", ""), str(s15))
 
         # S16 — fuente del formulario y no del panel/ficha.
-        v.goto(f"/f/{slug_theme}", wait=600)
+        v.goto(f"/e/{slug_theme}", wait=600)
         style_fill = v.page.content()
         v.goto("/forms/263816", wait=600)
         style_panel = v.page.content()
@@ -295,7 +295,7 @@ try:
                 f"fill={'--vf-font:Lora' in style_fill} panel={'--vf-font:Lora' in style_panel}")
 
         # S17 — sin tocar: gradiente y tipografía de fábrica.
-        v.goto("/f/bt-p-blico-simple", wait=600)
+        v.goto("/e/bt-p-blico-simple", wait=600)
         s17 = v.page.content()
         root_css = block(":root", css_txt)
         R.check("S17", "--vf-background:" not in s17 and "--vf-font:" not in s17
@@ -308,7 +308,7 @@ try:
             visible: !!h && !h.classList.contains('d-none'), text: h ? h.innerText : '',
             check: document.querySelector('#fieldPageHeader').checked}; }""")
         v.page.locator("#fieldSettingsModal .btn-close").first.evaluate("e => e.click()"); v.page.wait_for_timeout(200)
-        v.goto(f"/f/{slug_of(fid_hint)}", wait=700)
+        v.goto(f"/e/{slug_of(fid_hint)}", wait=700)
         s18b = {"head": v.page.locator(".vf-page-head").count(), "icon": v.page.locator(".vf-page-icon").count()}
         R.check("S18", s18["visible"] and s18["check"] and "no tiene título" in s18["text"]
                 and s18b["head"] == 0 and s18b["icon"] == 0, f"{s18} publicado={s18b}")
@@ -331,7 +331,7 @@ try:
         # Persistir la descripción y comprobar el publicado.
         hint_fields2 = [item("p1", "page", "", help_text="Descripción del paso"), item("t1", "text", "Campo del paso")]
         save_struct(v, fid_hint, f"[BT] S hint {suf}", hint_fields2); publish(fid_hint)
-        v.goto(f"/f/{slug_of(fid_hint)}", wait=700)
+        v.goto(f"/e/{slug_of(fid_hint)}", wait=700)
         head20 = v.page.locator(".vf-page-head").first
         s20b = {"head": head20.count(), "title": head20.locator(".vf-page-title").count(),
                 "desc": head20.locator(".vf-page-desc").inner_text(), "icon": head20.locator(".vf-page-icon").count()}
@@ -356,12 +356,12 @@ try:
             item("p2", "page", "Página 2"), item("t2", "text", "Campo dos"),
         ]
         save_struct(v, fid_labels, f"[BT] S labels {suf}", labels_fields); publish(fid_labels)
-        v.goto(f"/f/{slug_of(fid_labels)}", wait=700)
+        v.goto(f"/e/{slug_of(fid_labels)}", wait=700)
         s22 = [v.page.locator(".vf-page-block").nth(i).locator(".vf-page-title").inner_text()
                for i in range(v.page.locator(".vf-page-block").count())]
         labels_fields[0]["label"] = ""
         save_struct(v, fid_labels, f"[BT] S labels {suf}", labels_fields); publish(fid_labels)
-        v.goto(f"/f/{slug_of(fid_labels)}", wait=700)
+        v.goto(f"/e/{slug_of(fid_labels)}", wait=700)
         s22b = {"heads": v.page.locator(".vf-page-head").count(), "first": v.page.locator(".vf-page-block").nth(0).locator(".vf-page-head").count(),
                 "second": v.page.locator(".vf-page-block").nth(1).locator(".vf-page-title").inner_text()}
         v.goto(f"/forms/{fid_labels}/builder", wait=700)
@@ -371,7 +371,7 @@ try:
                 and s22b["second"] == "Página 2" and s22c, f"antes={s22} después={s22b} aviso={s22c}")
 
         # S23 — sección publicada: icono a la derecha y sin hueco extra.
-        v.goto(f"/f/{slug_sec}", wait=700)
+        v.goto(f"/e/{slug_sec}", wait=700)
         inner_css = block(".vf-section-inner", css_txt)
         s23 = v.page.evaluate("""() => { const h=document.querySelector('.vf-section-inner');
             return {title: h.querySelector('.vf-section-title').innerText,
@@ -383,7 +383,7 @@ try:
                 and "space-between" in inner_css and s23b >= 1, f"{s23} css={inner_css[:80]!r} builder={s23b}")
 
         # S24 — el icono del paso también a la derecha.
-        v.goto(f"/f/{slug_on}", wait=700)
+        v.goto(f"/e/{slug_on}", wait=700)
         s24 = v.page.evaluate("""() => { const h=document.querySelector('.vf-page-head');
             return {title: h.querySelector('.vf-page-title').innerText,
                     order: [...h.children].map(e => e.className),
@@ -392,7 +392,7 @@ try:
                 and "space-between" in block(".vf-page-head", css_txt), str(s24))
 
         # S25 — Enviar en blanco sobre el degradado.
-        v.goto("/f/bt-p-blico-simple", wait=700)
+        v.goto("/e/bt-p-blico-simple", wait=700)
         sub_css = block(".vf-submit", css_txt)
         s25 = {"text": v.page.locator("#vfSubmit").inner_text(), "label": v.page.locator("#vfSubmit .vf-submit-label").inner_text(),
                "css_color": "color: var(--vf-on-grad)" in sub_css.replace("colour", "color"),
@@ -402,7 +402,7 @@ try:
         # S26 — primario muy claro: la tinta del texto cambia a oscuro.
         set_settings(fid_theme, lambda s: s["theme"].update({"primary": "#fef3c7", "gradient_start": "#fef3c7",
             "gradient_end": "#fde68a", "background": "#ffffff"}))
-        v.goto(f"/f/{slug_theme}", wait=700)
+        v.goto(f"/e/{slug_theme}", wait=700)
         s26 = v.page.evaluate("() => [...document.querySelectorAll('style')].map(s => s.textContent).join(' ')")
         R.check("S26", "--vf-on-grad:#1e293b" in s26 and "--vf-grad-start:#fef3c7" in s26,
                 "tinta automática clara->oscura")
@@ -521,7 +521,7 @@ try:
 
         # S35 — 1920 mitad, 800 todo, preview igual; sin scroll horizontal por la matriz.
         v.page.set_viewport_size({"width": 1920, "height": 1000})
-        v.goto("/f/bt-todos-los-tipos", wait=900)
+        v.goto("/e/bt-todos-los-tipos", wait=900)
         s35a = v.page.evaluate("""() => { const c=document.querySelector('.fill-container').getBoundingClientRect();
             return {ratio: c.width / innerWidth, overflow: document.documentElement.scrollWidth <= innerWidth + 2}; }""")
         v.page.set_viewport_size({"width": 800, "height": 1000}); v.page.wait_for_timeout(600)
@@ -600,7 +600,7 @@ try:
         req_css = block(".app-required-toggle .form-check-input", css_txt)
         v.page.locator("#btnSaveStructure").evaluate("e => e.click()"); v.page.wait_for_timeout(900)
         publish(fid_labels)
-        v.goto(f"/f/{slug_of(fid_labels)}", wait=900)
+        v.goto(f"/e/{slug_of(fid_labels)}", wait=900)
         s39b = v.page.evaluate("""() => ({required: !!document.querySelector('input[type="email"][required]'),
             noMatrix: !document.querySelector('.vf-matrix-table')})""")
         R.check("S39", s39["type"] == "email" and s39["req"] and s39["preview"] and s39["tools"]
@@ -659,7 +659,7 @@ try:
                 and s42.get("reload"), str(s42))
 
         # S43 — matriz: primera columna ancha y opciones ajustadas.
-        v.goto("/f/bt-todos-los-tipos", wait=900)
+        v.goto("/e/bt-todos-los-tipos", wait=900)
         s43 = v.page.evaluate("""() => { const t=document.querySelector('.vf-matrix-table');
             return {table: !!t, wrap: !!t?.closest('.vf-matrix-table-wrap'),
                     ths: t ? [...t.querySelectorAll('thead th')].map(th => th.innerText.trim()) : [],
@@ -674,7 +674,7 @@ try:
                 and "width: 100%" in matrix_css and "min-width: 9rem" in matrix_css, f"{s43} preview={s43b} css={matrix_css[:80]!r}")
 
         # S44 — vista previa larga: mismo pie de envío que el publicado.
-        v.goto("/f/bt-p-blico-simple", wait=900)
+        v.goto("/e/bt-p-blico-simple", wait=900)
         s44a = v.page.evaluate("""() => { const r=document.querySelector('.vf-submit-row');
             return {row: !!r, cls: r?.className, parent: r?.parentElement?.className,
                     css: !!r && getComputedStyle(r).position}; }""")

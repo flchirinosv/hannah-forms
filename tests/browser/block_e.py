@@ -31,20 +31,20 @@ orig_approved = get_settings(approved)
 try:
     # E1 draft not served
     anon = vf.Http()
-    s, h, _ = anon.get('/f/bt-borrador')
+    s, h, _ = anon.get('/e/bt-borrador')
     R.check('E1', s == 403, f'la doc espera 403; hoy devuelve {s} con la página «En preparación» (decisión F3)')
 
     # E2 published served
-    s, h, _ = anon.get('/f/bt-p-blico-simple')
-    R.check('E2', s == 200 and '/f/bt-p-blico-simple' in h and 'name="_token"' in h, f'GET publicado -> {s}')
+    s, h, _ = anon.get('/e/bt-p-blico-simple')
+    R.check('E2', s == 200 and '/e/bt-p-blico-simple' in h and 'name="_token"' in h, f'GET publicado -> {s}')
 
     # E3 close keeps prior responses
-    s, h, _ = anon.get('/f/bt-p-blico-simple')
+    s, h, _ = anon.get('/e/bt-p-blico-simple')
     tok = token_from(h)
-    anon.post('/f/bt-p-blico-simple', {'_token': tok, 'field_277208': 'hola', 'field_277209': 'e3@test.local', 'field_277210[]': 'Sí'}, follow=False)
+    anon.post('/e/bt-p-blico-simple', {'_token': tok, 'field_277208': 'hola', 'field_277209': 'e3@test.local', 'field_277210[]': 'Sí'}, follow=False)
     before = int(vf.db1(f'select count(*) from submissions where form_id={simple}')[0])
     vf.mysql(f"update forms set status='closed' where id={simple}")
-    s, h, _ = anon.get('/f/bt-p-blico-simple')
+    s, h, _ = anon.get('/e/bt-p-blico-simple')
     after = int(vf.db1(f'select count(*) from submissions where form_id={simple}')[0])
     R.check('E3', before >= 1 and after == before and 'name="_token"' not in h, f'cerrado: {before} respuestas siguen, GET {s}')
     vf.mysql(f"update forms set status='published' where id={simple}")
@@ -94,9 +94,9 @@ try:
 
     # E8 in_review shows informative page and POST is rejected
     vf.mysql(f"update forms set status='in_review' where id={review}")
-    s, h, _ = anon.get('/f/bt-revisi-n')
-    stok = token_from(anon.get('/f/bt-p-blico-simple')[1])
-    s2, h2, _ = anon.post('/f/bt-revisi-n', {'_token': stok}, follow=False)
+    s, h, _ = anon.get('/e/bt-revisi-n')
+    stok = token_from(anon.get('/e/bt-p-blico-simple')[1])
+    s2, h2, _ = anon.post('/e/bt-revisi-n', {'_token': stok}, follow=False)
     R.check('E8', s == 200 and ('revisi' in h.lower()) and s2 == 403, f'GET {s}, POST {s2}')
 
     # E9 return to draft
@@ -116,10 +116,10 @@ try:
     # E11 future open_at blocks; past open_at serves
     cfg = get_settings(simple); cfg['schedule']['open_at'] = '2030-01-01 00:00'; cfg['schedule']['close_at'] = None
     set_settings(simple, cfg)
-    s, h, _ = anon.get('/f/bt-p-blico-simple')
+    s, h, _ = anon.get('/e/bt-p-blico-simple')
     open_future_blocked = s == 200 and 'name="_token"' not in h and ('aún no' in h.lower() or 'todav' in h.lower() or 'no está abierto' in h.lower())
     cfg['schedule']['open_at'] = '2020-01-01 00:00'; set_settings(simple, cfg)
-    s2, h2, _ = anon.get('/f/bt-p-blico-simple')
+    s2, h2, _ = anon.get('/e/bt-p-blico-simple')
     R.check('E11', open_future_blocked and s2 == 200 and 'name="_token"' in h2, f'futuro bloquea ({s}), pasado sirve ({s2})')
 
     # E12 close before open is rejected and not saved
@@ -131,16 +131,16 @@ try:
 
     # E13 quota reached blocks; token obtained before enabling
     cfg = get_settings(simple); cfg['schedule']['open_at'] = None; cfg['schedule']['close_at'] = None; cfg['quota']['enabled'] = False; set_settings(simple, cfg)
-    s, h, _ = anon.get('/f/bt-p-blico-simple'); tok = token_from(h)
+    s, h, _ = anon.get('/e/bt-p-blico-simple'); tok = token_from(h)
     n = int(vf.db1(f'select count(*) from submissions where form_id={simple}')[0])
     cfg['quota']['enabled'] = True; cfg['quota']['max'] = n; set_settings(simple, cfg)
-    s, h, _ = anon.get('/f/bt-p-blico-simple')
-    s2, h2, _ = anon.post('/f/bt-p-blico-simple', {'_token': tok, 'field_277208': 'cuota', 'field_277209': 'e13@test.local', 'field_277210[]': 'Sí'}, follow=False)
+    s, h, _ = anon.get('/e/bt-p-blico-simple')
+    s2, h2, _ = anon.post('/e/bt-p-blico-simple', {'_token': tok, 'field_277208': 'cuota', 'field_277209': 'e13@test.local', 'field_277210[]': 'Sí'}, follow=False)
     R.check('E13', s == 200 and 'name="_token"' not in h and s2 == 403, f'cupo lleno: GET {s}, POST {s2}')
 
     # E14 max 0 without enabled does not limit
     cfg['quota']['enabled'] = False; cfg['quota']['max'] = 0; set_settings(simple, cfg)
-    s, h, _ = anon.get('/f/bt-p-blico-simple')
+    s, h, _ = anon.get('/e/bt-p-blico-simple')
     R.check('E14', s == 200 and 'name="_token"' in h, f'cupo 0 sin activar -> {s}')
 
 finally:

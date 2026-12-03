@@ -9,7 +9,7 @@ use App\Core\View;
  * formulario publicado tiene enlace, QR y código de embed; cerrado o en
  * borrador, un aviso y «Publicar ahora». Dejándolo en la vista, cerrar el
  * formulario sin recarga dejaba el QR de un formulario que ya no aceptaba
- * respuestas (y el `GET /f/{slug}` cortando con 403).
+ * respuestas (y el `GET /e/{slug}` cortando con 403).
  *
  * Variables: `$form`, `$settings`, `$shareUrl`, `$embedUrl`,
  * `$publicUrlIsLocal`.
@@ -33,7 +33,7 @@ $settings = $settings ?? [];
     <?php endif; ?>
 
     <?php // P7 — QR del enlace público (SVG, sin GD). ?>
-    <img src="/forms/<?= (int) $form['id'] ?>/qr.svg" alt="Código QR del formulario" class="img-fluid mx-auto d-block my-3 app-qr-img" width="180" height="180">
+    <img src="/forms/<?= (int) $form['id'] ?>/qr.svg?v=<?= View::escape(rawurlencode((string) $form['slug'])) ?>" alt="Código QR del formulario" class="img-fluid mx-auto d-block my-3 app-qr-img" width="180" height="180">
 
     <?php // P7 — Código de embed cuando está habilitado. ?>
     <?php if (!empty($settings['embed']['enabled'])): ?>

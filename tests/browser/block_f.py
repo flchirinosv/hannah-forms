@@ -103,14 +103,14 @@ try:
     urls = []
 
     # F1 valid submission -> thanks; token is always present
-    s, h, _ = anon.get('/f/bt-p-blico-simple'); tok = token_from(h)
-    code, loc, body = post_capture(anon, '/f/bt-p-blico-simple', {'_token': tok, 'field_277208':'F1 uno','field_277209':'f1@test.local','field_277210[]':'Sí'})
+    s, h, _ = anon.get('/e/bt-p-blico-simple'); tok = token_from(h)
+    code, loc, body = post_capture(anon, '/e/bt-p-blico-simple', {'_token': tok, 'field_277208':'F1 uno','field_277209':'f1@test.local','field_277210[]':'Sí'})
     s2, h2, _ = anon.get(loc.replace(vf.BASE, '')) if loc else (0, '', '')
     R.check('F1', code == 302 and '/thanks?t=' in loc, f'token obligatorio; hoy {code} -> {loc}')
 
     # F2/F3 token on quiz thanks opens exactly that response
-    s, h, _ = anon.get('/f/bt-quiz'); tok = token_from(h)
-    code, qloc, body = post_capture(anon, '/f/bt-quiz', {'_token': tok, 'field_277251':'4'})
+    s, h, _ = anon.get('/e/bt-quiz'); tok = token_from(h)
+    code, qloc, body = post_capture(anon, '/e/bt-quiz', {'_token': tok, 'field_277251':'4'})
     other = vf.Http(); s, h, _ = other.get(qloc.replace(vf.BASE, ''))
     R.check('F2', code == 302 and '?t=' in qloc and s == 200 and '4' in h, f'quiz thanks anónimo -> {s}, {qloc}')
     bad = qloc[:-1] + ('0' if qloc[-1] != '0' else '1')
@@ -119,14 +119,14 @@ try:
 
     # F4 server rejects invalid field bypassing browser
     n0 = int(vf.db1(f'select count(*) from submissions where form_id={simple}')[0])
-    s, h, _ = anon.get('/f/bt-p-blico-simple'); tok = token_from(h)
-    code, loc, body = post_capture(anon, '/f/bt-p-blico-simple', {'_token': tok, 'field_277208':'', 'field_277209':'f4@test.local','field_277210[]':'Sí'})
+    s, h, _ = anon.get('/e/bt-p-blico-simple'); tok = token_from(h)
+    code, loc, body = post_capture(anon, '/e/bt-p-blico-simple', {'_token': tok, 'field_277208':'', 'field_277209':'f4@test.local','field_277210[]':'Sí'})
     n1 = int(vf.db1(f'select count(*) from submissions where form_id={simple}')[0])
     R.check('F4', n1 == n0 and code in (200, 422) and ('obligatorio' in body.lower() or 'required' in body.lower()), f'inválido por servidor: {code}, {n0}->{n1}')
 
     # F5 whitespace is not an answer
-    s, h, _ = anon.get('/f/bt-p-blico-simple'); tok = token_from(h)
-    code, loc, body = post_capture(anon, '/f/bt-p-blico-simple', {'_token': tok, 'field_277208':'   ', 'field_277209':'f5@test.local','field_277210[]':'Sí'})
+    s, h, _ = anon.get('/e/bt-p-blico-simple'); tok = token_from(h)
+    code, loc, body = post_capture(anon, '/e/bt-p-blico-simple', {'_token': tok, 'field_277208':'   ', 'field_277209':'f5@test.local','field_277210[]':'Sí'})
     n2 = int(vf.db1(f'select count(*) from submissions where form_id={simple}')[0])
     R.check('F5', n2 == n0 and code in (200, 422), f'espacios: {code}, {n0}->{n2}')
 
@@ -135,7 +135,7 @@ try:
     R.na('F6', 'Lightpanda no implementa la tecla Tab; la travesía solo-teclado no es medible en este navegador')
 
     # F7 scale/NPS/star radios are focusable and the CSS paints a focus ring
-    s, h, _ = anon.get('/f/bt-todos-los-tipos')
+    s, h, _ = anon.get('/e/bt-todos-los-tipos')
     css = open('public/assets/css/app.css').read()
     scale_ok = bool(re.search(r'name="field_2772(2[3-9]|30)"[^>]*type="radio"|type="radio"[^>]*name="field_2772(2[3-9]|30)"', h))
     nps_ok = 'class="nps-option"' in h
@@ -145,7 +145,7 @@ try:
 
     # F8 Enter on Siguiente keeps focus in the step (not back at document start)
     with vf.VF(R) as v:
-        v.goto('/f/feedback-de-curso-multi-paso-copia')
+        v.goto('/e/feedback-de-curso-multi-paso-copia')
         v.page.locator('#field_277232').fill('Curso')
         v.page.locator('input[name="field_277233"][value="Sí, asistí a todas"]').evaluate("e=>{e.checked=true;e.dispatchEvent(new Event('change',{bubbles:true}))}")
         nxt = v.page.locator('button.vf-nav-next:visible').first
@@ -155,7 +155,7 @@ try:
 
     # F9 Anterior/Siguiente do not jump focus to the first field
     with vf.VF(R) as v:
-        v.goto('/f/feedback-de-curso-multi-paso-copia')
+        v.goto('/e/feedback-de-curso-multi-paso-copia')
         v.page.locator('#field_277232').fill('Curso')
         v.page.locator('input[name="field_277233"][value="Sí, asistí a todas"]').evaluate("e=>{e.checked=true;e.dispatchEvent(new Event('change',{bubbles:true}))}")
         v.page.locator('button.vf-nav-next:visible').first.focus(); v.page.keyboard.press('Enter'); v.page.wait_for_timeout(500)
@@ -166,7 +166,7 @@ try:
 
     # F10 localStorage draft restores answers
     with vf.VF(R) as v:
-        v.goto('/f/bt-p-blico-simple')
+        v.goto('/e/bt-p-blico-simple')
         v.page.locator('#field_277208').fill('borrador F10')
         v.page.locator('#field_277208').dispatch_event('change')
         v.page.wait_for_timeout(900)
@@ -176,7 +176,7 @@ try:
 
     # F11/F12 conditional field visible/not and server saves only when shown
     with vf.VF(R) as v:
-        v.goto('/f/bt-f-condicional')
+        v.goto('/e/bt-f-condicional')
         b = v.page.locator('[data-vf-field-id="%d"]' % cid['B'])
         initially_hidden = not b.is_visible()
         v.page.locator('input[name="field_%d"][value="Sí"]' % cid['A']).evaluate("e=>{e.checked=true;e.dispatchEvent(new Event('change',{bubbles:true}))}")
@@ -189,15 +189,15 @@ try:
     R.check('F11', initially_hidden and shown and saved[0] == 'valor B', f'oculto->visible: {initially_hidden}->{shown}, guardado={saved}')
 
     n0 = int(vf.db1(f'select count(*) from submissions where form_id={cond}')[0])
-    s, h, _ = anon.get('/f/bt-f-condicional'); tok = token_from(h)
-    code, loc, body = post_capture(anon, '/f/bt-f-condicional', {'_token': tok, 'field_%d'%cid['A']:'No', 'field_%d'%cid['B']:'valor oculto'})
+    s, h, _ = anon.get('/e/bt-f-condicional'); tok = token_from(h)
+    code, loc, body = post_capture(anon, '/e/bt-f-condicional', {'_token': tok, 'field_%d'%cid['A']:'No', 'field_%d'%cid['B']:'valor oculto'})
     n1 = int(vf.db1(f'select count(*) from submissions where form_id={cond}')[0])
     hidden_saved = vf.db1(f'select a.value from answers a join submissions s on s.id=a.submission_id where s.form_id={cond} and a.field_id={cid["B"]} and a.value="valor oculto"')
     R.check('F12', n1 == n0 + 1 and hidden_saved is None, f'envío {code}; oculto no guardado={hidden_saved}')
 
     # F13 section AND child condition
     with vf.VF(R) as v:
-        v.goto('/f/bt-f-condicional')
+        v.goto('/e/bt-f-condicional')
         c = v.page.locator('[data-vf-field-id="%d"]' % cid['C'])
         sec = v.page.locator('section[data-vf-field-id="%d"]' % cid['S'])
         def setv(name, val):
@@ -209,9 +209,9 @@ try:
     R.check('F13', not a0 and a1 and not a2 and not a3, f'AND sección+hijo: {a0},{a1},{a2},{a3}')
 
     # F14 submit all required fields of multipage reaches thanks
-    s, h, _ = anon.get('/f/feedback-de-curso-multi-paso-copia'); tok = token_from(h)
+    s, h, _ = anon.get('/e/feedback-de-curso-multi-paso-copia'); tok = token_from(h)
     data = {'_token': tok, 'field_277232':'Curso','field_277237':'3','field_277242':'4','field_277233':'Sí, asistí a todas','field_277239':'Materiales muy buenos','field_277244':'Sí'}
-    code, loc, body = post_capture(anon, '/f/feedback-de-curso-multi-paso-copia', data)
+    code, loc, body = post_capture(anon, '/e/feedback-de-curso-multi-paso-copia', data)
     R.check('F14', code == 302 and '/thanks' in loc, f'último paso -> {code} {loc}')
 
     # F15 randomization changes order between GETs
@@ -219,13 +219,13 @@ try:
     vf.mysql(f"update forms set settings={sq(json.dumps(cfg, ensure_ascii=False))} where id={simple}")
     orders = []
     for _ in range(8):
-        s, h, _ = anon.get('/f/bt-p-blico-simple')
+        s, h, _ = anon.get('/e/bt-p-blico-simple')
         orders.append(tuple(re.findall(r'data-vf-field-id="(\d+)"', h)))
     R.check('F15', len(set(orders)) > 1, f'{len(set(orders))} órdenes distintos en 8 GET')
 
     # F16 auto advance and no advance on restore
     with vf.VF(R) as v:
-        v.goto('/f/bt-f-auto')
+        v.goto('/e/bt-f-auto')
         v.page.locator('#field_%d' % aid['T1']).fill('avanza')
         v.page.locator('#field_%d' % aid['T1']).dispatch_event('change')
         v.page.wait_for_timeout(600)
@@ -236,7 +236,7 @@ try:
 
     # F17 ranking duplicates block auto advance
     with vf.VF(R) as v:
-        v.goto('/f/bt-f-auto-ranking')
+        v.goto('/e/bt-f-auto-ranking')
         for i in range(3):
             v.page.locator('#f%d_r%d' % (arid['RR'], i)).evaluate("e=>{e.value='1';e.dispatchEvent(new Event('change',{bubbles:true}))}")
         v.page.wait_for_timeout(600)
@@ -246,19 +246,19 @@ try:
     # F18-F20 embed, disabled embed, language
     with vf.VF(R) as v:
         v.goto('/dashboard')
-        v.page.evaluate("() => { const f=document.createElement('iframe'); f.id='vfFrame'; f.src='/f/bt-embed/embed'; f.style.width='800px'; f.style.height='600px'; document.body.appendChild(f); }")
+        v.page.evaluate("() => { const f=document.createElement('iframe'); f.id='vfFrame'; f.src='/e/bt-embed/embed'; f.style.width='800px'; f.style.height='600px'; document.body.appendChild(f); }")
         v.page.wait_for_timeout(900)
         frames = v.page.frames
         embedded = len(frames) > 1 and 'name="_token"' in frames[-1].content()
     R.check('F18', embedded, f'iframe mismo dominio: {len(frames)} frames')
-    s, h, _ = anon.get('/f/bt-f-sin-embed/embed')
+    s, h, _ = anon.get('/e/bt-f-sin-embed/embed')
     R.check('F19', s == 403, f'embed desactivado -> {s}')
-    s, h, _ = anon.get('/f/bt-p-blico-simple?lang=en')
+    s, h, _ = anon.get('/e/bt-p-blico-simple?lang=en')
     R.check('F20', s == 200 and '<html lang="en">' in h and 'Submit' in h, f'?lang=en -> {s}')
 
     # F21 stars hover and chosen value
     with vf.VF(R) as v:
-        v.goto('/f/bt-todos-los-tipos')
+        v.goto('/e/bt-todos-los-tipos')
         labels = v.page.locator('.star-selector label')
         labels.nth(2).evaluate('e=>e.click()')
         v.page.wait_for_timeout(100)
@@ -274,7 +274,7 @@ try:
 
     # F22 ranking arrow buttons renumber and submit visual order
     with vf.VF(R) as v:
-        v.goto('/f/bt-todos-los-tipos')
+        v.goto('/e/bt-todos-los-tipos')
         block = v.page.locator('[data-vf-field-id="277229"]')
         block.locator('[data-vf-rank-move="down"]').first.evaluate('e=>e.click()')
         v.page.wait_for_timeout(250)
@@ -288,7 +288,7 @@ try:
 
     # F23 reload restores ranking order from draft
     with vf.VF(R) as v:
-        v.goto('/f/bt-todos-los-tipos')
+        v.goto('/e/bt-todos-los-tipos')
         block = v.page.locator('[data-vf-field-id="277229"]')
         block.locator('[data-vf-rank-move="down"]').first.evaluate('e=>e.click()')
         v.page.wait_for_timeout(1200)
@@ -298,7 +298,7 @@ try:
     R.check('F23', first_before == 'Dos' and first_after == first_before, f'{first_before} -> {first_after}')
 
     # F24 without JS: numeric input remains, arrows are hidden by CSS, no class
-    s, h, _ = anon.get('/f/bt-todos-los-tipos')
+    s, h, _ = anon.get('/e/bt-todos-los-tipos')
     nums = len(re.findall(r'class="[^"]*vf-ranking-input', h))
     cls = re.search(r'data-vf-ranking[^>]*class="([^"]*)"', h)
     cls = cls.group(1) if cls else ''

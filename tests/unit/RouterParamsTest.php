@@ -142,11 +142,11 @@ class RouterParamsTest
         // Regresión del otro lado: convertir no puede romper los {slug}.
         $router = new Router();
         $recibido = null;
-        $router->get('/f/{slug}', static function (string $slug) use (&$recibido): void {
+        $router->get('/e/{slug}', static function (string $slug) use (&$recibido): void {
             $recibido = $slug;
         });
 
-        $router->dispatch('GET', '/f/quis-example');
+        $router->dispatch('GET', '/e/quis-example');
 
         assertEquals('quis-example', $recibido);
     }

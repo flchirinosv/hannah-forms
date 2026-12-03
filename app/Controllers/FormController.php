@@ -12,6 +12,7 @@ use App\Core\Database;
 use App\Core\DashboardLimit;
 use App\Core\Request;
 use App\Core\Response;
+use App\Core\SecurityLog;
 use App\Core\Session;
 use App\Core\View;
 use App\Models\Field;
@@ -343,28 +344,51 @@ class FormController
             return;
         }
 
+        $fail = static function (string $mensaje) use ($json, $id): void {
+            if ($json) {
+                Response::json(['ok' => false, 'error' => $mensaje], 422);
+                return;
+            }
+            Session::flash('error', $mensaje);
+            Response::redirect('/forms/' . $id);
+        };
+
         $title = trim(Request::post('title', ''));
         $description = trim(Request::post('description', ''));
 
         if ($title === '') {
-            if ($json) {
-                Response::json(['ok' => false, 'error' => 'El título no puede estar vacío.'], 422);
-                return;
-            }
-            Session::flash('error', 'El título no puede estar vacío.');
-            Response::redirect('/forms/' . $id);
+            $fail('El título no puede estar vacío.');
             return;
         }
 
         if (mb_strlen($title) > 190) {
-            if ($json) {
-                Response::json(['ok' => false, 'error' => 'El título no puede superar los 190 caracteres.'], 422);
-                return;
-            }
-            Session::flash('error', 'El título no puede superar los 190 caracteres.');
-            Response::redirect('/forms/' . $id);
+            $fail('El título no puede superar los 190 caracteres.');
             return;
         }
+
+        $slugPost = Request::post('slug', null);
+        $slug = null;
+        if ($slugPost !== null) {
+            if (!is_string($slugPost)) {
+                $fail('La URL pública no es válida.');
+                return;
+            }
+            $slug = Form::normalizeSlug($slugPost);
+            if ($slug === '') {
+                $fail('La URL pública no puede estar vacía.');
+                return;
+            }
+            if (mb_strlen($slug) > 190) {
+                $fail('La URL pública no puede superar los 190 caracteres.');
+                return;
+            }
+            if ($slug !== (string) $form['slug'] && Form::slugInUse($slug, $id)) {
+                $fail('Ya existe otro formulario con esa URL pública.');
+                return;
+            }
+        }
+
+        $slugCambio = $slug !== null && $slug !== (string) $form['slug'];
 
         // F3 — Con revisión activa, cualquier edición deja el formulario en
         // `draft` para que el dueño decida explícitamente cuándo enviarlo a
@@ -372,26 +396,37 @@ class FormController
         $needsReviewEdit = ReviewPolicy::requiredFor($form)
             && in_array($form['status'], ['published', 'approved'], true);
 
-        Database::getInstance(Config::db())->transaccionar(static function () use ($id, $title, $description, $form, $needsReviewEdit): void {
-            Form::update(
-                $id,
-                $title,
-                $description,
-                $needsReviewEdit ? 'draft' : $form['status']
-            );
-            if ($needsReviewEdit) {
-                // La traza de aprobación y la fecha de petición no deben
-                // sobrevivir a un contenido que nadie miró ni a un formulario
-                // que ya no está en la cola: es lo mismo que hacía
-                // `submitForReview()` antes. La edición invalida la aprobación
-                // anterior, y eso queda en el historial dentro de la misma
-                // transacción.
-                Form::returnToDraft($id, Auth::id());
-            }
-        });
+        try {
+            Database::getInstance(Config::db())->transaccionar(static function () use ($id, $title, $description, $slug, $form, $needsReviewEdit): void {
+                Form::update(
+                    $id,
+                    $title,
+                    $description,
+                    $needsReviewEdit ? 'draft' : $form['status'],
+                    $slug
+                );
+                if ($needsReviewEdit) {
+                    // La traza de aprobación y la fecha de petición no deben
+                    // sobrevivir a un contenido que nadie miró ni a un formulario
+                    // que ya no está en la cola: es lo mismo que hacía
+                    // `submitForReview()` antes. La edición invalida la aprobación
+                    // anterior, y eso queda en el historial dentro de la misma
+                    // transacción.
+                    Form::returnToDraft($id, Auth::id());
+                }
+            });
+        } catch (\InvalidArgumentException | \RuntimeException $e) {
+            $fail($e->getMessage());
+            return;
+        }
+
         $message = $needsReviewEdit
             ? 'Formulario actualizado. Como exige revisión, quedó en borrador.'
             : 'Formulario actualizado.';
+        if ($slugCambio) {
+            $message .= ' La URL pública cambió: los enlaces, QR e iframes anteriores dejan de funcionar.';
+            SecurityLog::record('form.slug_change', (int) $form['id'] . ': ' . (string) $form['slug'] . ' -> ' . $slug);
+        }
 
         if ($json) {
             FormPanel::json($id, $message);

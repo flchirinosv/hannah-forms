@@ -31,7 +31,7 @@ def create_fixture():
     return fid, field_id
 
 def post_token(h, slug):
-    s, page, _ = h.get('/f/' + slug)
+    s, page, _ = h.get('/e/' + slug)
     return s, page, h.csrf(page)
 
 fid = None
@@ -39,7 +39,7 @@ reg_row = vf.db1("select value from app_settings where key_name='registration_en
 try:
     fid, field = create_fixture()
     slug = 'bt-m-seguridad'
-    url = '/f/' + slug
+    url = '/e/' + slug
 
     s, page, tok = post_token(vf.Http(), slug)
     css = (vf.ROOT / 'public/assets/css/app.css').read_text()
@@ -80,13 +80,13 @@ try:
     s1, b1, u1 = h.req('POST', url, {'_token': tok, 'lang': 'es', 'field_%d' % field: 'Secreto M6'}, follow=True)
     token1 = re.search(r'[?&]t=([0-9a-f]+)', u1)
     token1 = token1.group(1) if token1 else ''
-    s1thanks, thanks1, _ = h.get('/f/%s/thanks?t=%s' % (slug, token1)) if token1 else (0, '', '')
+    s1thanks, thanks1, _ = h.get('/e/%s/thanks?t=%s' % (slug, token1)) if token1 else (0, '', '')
     s2b, b2b, u2b = h.req('POST', url, {'_token': tok, 'lang': 'es', 'field_%d' % field: 'Otro M6'}, follow=True)
     token2 = re.search(r'[?&]t=([0-9a-f]+)', u2b)
     token2 = token2.group(1) if token2 else ''
-    s2thanks, thanks2, _ = h.get('/f/%s/thanks?t=%s' % (slug, token2)) if token2 else (0, '', '')
-    sbad, bad, _ = h.get('/f/%s/thanks?t=%s' % (slug, '0' * 32))
-    ssid, sidpage, _ = h.get('/f/%s/thanks?sid=1' % slug)
+    s2thanks, thanks2, _ = h.get('/e/%s/thanks?t=%s' % (slug, token2)) if token2 else (0, '', '')
+    sbad, bad, _ = h.get('/e/%s/thanks?t=%s' % (slug, '0' * 32))
+    ssid, sidpage, _ = h.get('/e/%s/thanks?sid=1' % slug)
     c1 = bool(token1) and token1 != token2
     c2 = s1thanks == 200 and 'Secreto M6' in thanks1 and 'Otro M6' not in thanks1
     c3 = s2thanks == 200 and 'Otro M6' in thanks2 and 'Secreto M6' not in thanks2

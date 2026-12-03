@@ -78,7 +78,7 @@ class RedirectAllowlistTest
         assertSame('redirect', $halt['type'] ?? null, 'NO se sigue la URL externa: PRG al thanks interno');
         $gracias = (string) ($halt['url'] ?? '');
         assertTrue(
-            str_starts_with($gracias, '/f/' . self::$slug . '/thanks?t='),
+            str_starts_with($gracias, '/e/' . self::$slug . '/thanks?t='),
             'el thanks interno lleva el token de capacidad'
         );
         assertSame(1, self::subsDelta(), 'el envío bloqueado igual guarda la respuesta');

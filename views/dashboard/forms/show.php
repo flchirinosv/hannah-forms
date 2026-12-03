@@ -65,11 +65,19 @@ $helpButton = static fn(string $html, string $label = 'Qué hace este ajuste'): 
                         <?= View::partial('dashboard/forms/_review_trail', ['reviewTrail' => $reviewTrail ?? null]) ?>
                     </div>
 
-                    <form method="post" action="/forms/<?= (int) $form['id'] ?>/update" id="formUpdate" data-vf-async="slots" data-vf-title-target="#vfFormTitle">
+                    <form method="post" action="/forms/<?= (int) $form['id'] ?>/update" id="formUpdate" data-vf-async="slots" data-vf-title-target="#vfFormTitle" data-confirm-ok="Cambiar URL">
                         <?= \App\Core\Csrf::field() ?>
                         <div class="mb-3">
                             <label for="title" class="form-label">Título</label>
                             <input type="text" class="form-control" id="title" name="title" value="<?= View::escape($form['title']) ?>" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="slug" class="form-label">URL pública</label>
+                            <div class="input-group">
+                                <span class="input-group-text">/e/</span>
+                                <input type="text" class="form-control" id="slug" name="slug" value="<?= View::escape($form['slug']) ?>" data-vf-slug-original="<?= View::escape($form['slug']) ?>" pattern="[a-z0-9-]+" maxlength="190" required aria-describedby="slugHelp">
+                            </div>
+                            <div id="slugHelp" class="form-text">Minúsculas, números y guiones. Si la cambias, los enlaces, QR e iframes anteriores dejan de funcionar.</div>
                         </div>
                         <div class="mb-3">
                             <label for="description" class="form-label">Descripción</label>

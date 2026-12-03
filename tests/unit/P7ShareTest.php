@@ -212,16 +212,16 @@ class P7ShareTest
 
     public function testQrSvgValidoDeterministico(): void
     {
-        $svg = QrCode::svg('https://ejemplo.com/f/encuesta', 4, 2);
+        $svg = QrCode::svg('https://ejemplo.com/e/encuesta', 4, 2);
         assertTrue(str_starts_with($svg, '<svg '));
         assertTrue(str_ends_with($svg, '</svg>'));
         assertTrue(str_contains($svg, 'fill="#000"'));
         assertTrue(str_contains($svg, 'width="'));
 
         // El mismo dato produce exactamente el mismo SVG.
-        assertSame($svg, QrCode::svg('https://ejemplo.com/f/encuesta', 4, 2));
+        assertSame($svg, QrCode::svg('https://ejemplo.com/e/encuesta', 4, 2));
         // Datos distintos → QR distinto.
-        assertTrue($svg !== QrCode::svg('https://ejemplo.com/f/otra', 4, 2));
+        assertTrue($svg !== QrCode::svg('https://ejemplo.com/e/otra', 4, 2));
     }
 
     public function testQrSvgRechazaDatosVacios(): void

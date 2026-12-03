@@ -19,7 +19,7 @@ class ResponseTest
     public function testRedirectRutaRelativaPermitida(): void
     {
         assertSame('/dashboard', Response::sanitizeRedirectUrl('/dashboard'));
-        assertSame('/login?next=/f/mi-forma', Response::sanitizeRedirectUrl('/login?next=/f/mi-forma'));
+        assertSame('/login?next=/e/mi-forma', Response::sanitizeRedirectUrl('/login?next=/e/mi-forma'));
         assertSame('/amsi/page/1', Response::sanitizeRedirectUrl('/amsi/page/1'));
     }
 
@@ -62,7 +62,7 @@ class ResponseTest
         // ('/http://…' no es protocol-relative): se permite.
         assertSame('/http://evil.com', Response::sanitizeRedirectUrl('/http://evil.com'));
         // Anchors y querystrings percent-encoded no son un esquema: se permiten.
-        assertSame('/f/1?next=%2Fok', Response::sanitizeRedirectUrl('/f/1?next=%2Fok'));
+        assertSame('/e/1?next=%2Fok', Response::sanitizeRedirectUrl('/e/1?next=%2Fok'));
     }
 
     public function testExternalUrlSoloAdmiteHttpHttpsConHost(): void

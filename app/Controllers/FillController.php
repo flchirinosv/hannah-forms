@@ -103,7 +103,7 @@ class FillController
     }
 
     /**
-     * Página embebible (P7): mismo formulario que /f/{slug} pero solo si
+     * Página embebible (P7): mismo formulario que /e/{slug} pero solo si
      * settings.embed.enabled. Relaja X-Frame-Options y frame-ancestors para
      * poder estar en un iframe del mismo origen (SAMEORIGIN).
      */
@@ -310,7 +310,7 @@ class FillController
      *
      * @param array $old Valores previos (re-render de error).
      * @param bool  $embed Emite X-Frame-Options SAMEORIGIN y relaja
-     *   frame-ancestors (solo para /f/{slug}/embed).
+     *   frame-ancestors (solo para /e/{slug}/embed).
      * @param ?string $accessToken F4: token de acceso que se propaga al
      *   `action` del formulario para que el POST vuelva a presentarlo.
      */
@@ -536,7 +536,7 @@ class FillController
     }
 
     /**
-     * Fase 4 — `POST /f/{slug}/code`: canjea un código personal por acceso.
+     * Fase 4 — `POST /e/{slug}/code`: canjea un código personal por acceso.
      *
      * ## Por qué esta puerta existe aunque el enlace ya lleve el código
      *
@@ -571,7 +571,7 @@ class FillController
      *
      * ## Y es un PRG
      *
-     * Un código válido redirige a `/f/{slug}?t=<código>`: la credencial queda en la
+     * Un código válido redirige a `/e/{slug}?t=<código>`: la credencial queda en la
      * URL, que es lo que la puerta del GET entiende, y un refresco no vuelve a
      * canjear nada. Entras por la cédula y sales con la URL del código, que es la
      * credencial con la que se propaga el resto del formulario.
@@ -588,7 +588,7 @@ class FillController
         $settings = Form::settings((int) $form['id']);
         $locale = I18n::forRequest($settings);
 
-        // 404 y no 403, como en `/f/{slug}/access`: que un formulario tenga o no
+        // 404 y no 403, como en `/e/{slug}/access`: que un formulario tenga o no
         // puerta de código no es información que deba darse a quien solo lo ve.
         if (FormAccess::mode($settings) !== FormSettings::ACCESS_ROSTER) {
             Response::notFound();
@@ -598,7 +598,7 @@ class FillController
         $formId = (int) $form['id'];
         $ip = Request::ip();
         $codigo = (string) Request::post('code', '');
-        $volver = '/f/' . rawurlencode((string) $form['slug']);
+        $volver = '/e/' . rawurlencode((string) $form['slug']);
 
         if (!RosterDoor::permitirIntento($formId, $codigo, $ip)) {
             Session::flash('error', I18n::t('access.code_blocked', $locale));
@@ -1044,7 +1044,7 @@ class FillController
         }
 
         // P6 — Re-chequear disponibilidad (calendario/cupo) en el servidor,
-        // aunque el GET /f/{slug} ya la haya mostrado (el GET pudo quedar viejo).
+        // aunque el GET /e/{slug} ya la haya mostrado (el GET pudo quedar viejo).
         $state = self::scheduleState($settings);
         if ($state === 'closed') {
             Response::abort(403, I18n::t('err.closed', $locale));
@@ -1092,7 +1092,7 @@ class FillController
         $ip = Request::ip();
         $maxEnvios = max(1, (int) Config::get('app.limits.fill_submit_per_10min', 10));
         if (!RateLimiter::isAllowed($scope, $ip, $maxEnvios, 600)) {
-            \App\Core\SecurityLog::record('rate_limit.fill', 'bloqueo por IP al enviar /f/' . (string) $form['slug']);
+            \App\Core\SecurityLog::record('rate_limit.fill', 'bloqueo por IP al enviar /e/' . (string) $form['slug']);
             Response::abort(429, I18n::t('err.too_many', $locale));
             return;
         }
@@ -1181,7 +1181,7 @@ class FillController
         // ese mismo formulario. El token son 128 bits, y solo lo conoce la
         // sesión que acaba de enviar. Sin quiz la vista lo ignora; con quiz lo
         // usa para calcular la puntuación.
-        $thanksPath = '/f/' . rawurlencode((string) $form['slug']) . '/thanks'
+        $thanksPath = '/e/' . rawurlencode((string) $form['slug']) . '/thanks'
             . '?t=' . rawurlencode($publicToken);
         $this->redirectToThanks($form, $settings, $thanksPath);
     }
@@ -1239,7 +1239,7 @@ class FillController
             Session::flash('redirect_blocked', RedirectGuard::hostOf($redirectUrl));
         }
         if ($path === '') {
-            $path = '/f/' . rawurlencode((string) $form['slug']) . '/thanks';
+            $path = '/e/' . rawurlencode((string) $form['slug']) . '/thanks';
         }
         // Q6 — Si el gracias se servirá en un idioma distinto del que fija
         // el formulario (override ?lang= o navegante), llevarlo en el PRG

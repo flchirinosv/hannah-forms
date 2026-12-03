@@ -144,19 +144,28 @@ function el(tag, attrs = {}, extra = {}) {
         removed: false,
         submitted: 0,
         matches(sel) {
-            const m = sel.match(/^([a-zA-Z]*)([^\[]*)(?:\[([^\]]+)\])?$/);
-            if (!m) return false;
-            if (m[1] && m[1].toLowerCase() !== tag.toLowerCase()) return false;
-            if (m[2]) {
-                const want = m[2].split('.').filter(Boolean);
-                for (const c of want) if (!node.classes.includes(c)) return false;
-            }
-            if (m[3]) {
-                const kv = m[3].match(/^([^=]+)(?:=["']?([^"']*)["']?)?$/);
-                const name = kv[1].trim();
-                const val = kv[2];
-                if (!(name in node.attrs)) return false;
-                if (val !== undefined && node.attrs[name] !== val) return false;
+            const tagName = (sel.match(/^[a-zA-Z]*/) || [''])[0];
+            if (tagName && tagName.toLowerCase() !== tag.toLowerCase()) return false;
+            let rest = sel.slice(tagName.length).trim();
+            while (rest) {
+                if (rest[0] === '.') {
+                    const m = rest.match(/^\.([A-Za-z0-9_-]+)/);
+                    if (!m || !node.classes.includes(m[1])) return false;
+                    rest = rest.slice(m[0].length).trim();
+                    continue;
+                }
+                if (rest[0] === '[') {
+                    const m = rest.match(/^\[([^\]]+)\]/);
+                    if (!m) return false;
+                    const kv = m[1].match(/^([^=]+)(?:=["']?([^"']*)["']?)?$/);
+                    const name = kv[1].trim();
+                    const val = kv[2];
+                    if (!(name in node.attrs)) return false;
+                    if (val !== undefined && node.attrs[name] !== val) return false;
+                    rest = rest.slice(m[0].length).trim();
+                    continue;
+                }
+                return false;
             }
             return true;
         },
@@ -336,6 +345,16 @@ function escenario(opciones = {}) {
         form.appendChild(motivoOculto);
     }
 
+    let slugInput = null;
+    if (opciones.slug !== undefined) {
+        slugInput = el(
+            'input',
+            { name: 'slug', 'data-vf-slug-original': opciones.slugOriginal ?? opciones.slug },
+            { value: opciones.slug }
+        );
+        form.appendChild(slugInput);
+    }
+
     let padre = form;
     if (opciones.row) {
         padre = el('tr', { 'data-vf-row': '' });
@@ -493,6 +512,7 @@ function escenario(opciones = {}) {
         cajaMotivo: cajaMotivo,
         campoMotivo: campoMotivo,
         motivoOculto: motivoOculto,
+        slugInput: slugInput,
         modal: modal,
         bootstrap: bootstrap,
         bootstrapVacio: false,
@@ -722,6 +742,63 @@ async function main() {
         // envío nativo detrás. Lo que no puede pasar es que salga algo.
         is('cancelar la confirmación previene el envío nativo', ev.prevented, 1);
         is('y no sale nada por fetch', esc.window.fetches.length, 0);
+    }
+
+    console.log('Cambiar la URL pública se pregunta y no se pregunta dos veces');
+    {
+        const esc = escenario({
+            attrs: { 'data-vf-async': 'slots', 'data-confirm-ok': 'Cambiar URL' },
+            modal: true,
+            slug: 'nueva-url',
+            slugOriginal: 'url-vieja',
+        });
+        esc.setFetch(esc.defaultFetch({ ok: true, message: 'Guardado' }));
+        const { handle } = montar(esc);
+        handle(evento(esc.form));
+        await flush();
+        is(
+            'el diálogo dice qué se rompe',
+            esc.texto.textContent,
+            'Vas a cambiar la URL pública. Los enlaces, QR e iframes anteriores dejan de funcionar.'
+        );
+        is('y el botón dice qué acepta', esc.ok.textContent, 'Cambiar URL');
+        is('no sale nada hasta confirmar', esc.window.fetches.length, 0);
+        esc.confirmar();
+        await flush();
+        is('tras confirmar sale UNA vez', esc.window.fetches.length, 1);
+        is('el valor original se actualiza', esc.slugInput.getAttribute('data-vf-slug-original'), 'nueva-url');
+        handle(evento(esc.form));
+        await flush();
+        is('un guardado posterior ya no pregunta', esc.window.fetches.length, 2);
+    }
+    {
+        const esc = escenario({
+            attrs: { 'data-vf-async': 'slots' },
+            modal: true,
+            slug: 'url-vieja',
+            slugOriginal: 'url-vieja',
+        });
+        esc.setFetch(esc.defaultFetch({ ok: true }));
+        const { handle } = montar(esc);
+        handle(evento(esc.form));
+        await flush();
+        is('sin cambio de slug no hay diálogo', esc.texto.textContent, '');
+        is('y el envío sigue por fetch', esc.window.fetches.length, 1);
+    }
+    {
+        const esc = escenario({
+            attrs: { 'data-vf-async': 'slots' },
+            modal: true,
+            slug: 'otra-url',
+            slugOriginal: 'url-vieja',
+        });
+        esc.setFetch(esc.defaultFetch({ ok: true }));
+        const { handle } = montar(esc);
+        handle(evento(esc.form));
+        await flush();
+        esc.cerrar();
+        await flush();
+        is('cancelar el cambio de URL no envía', esc.window.fetches.length, 0);
     }
     {
         // La confirmación es delega DOBLE: el `data-confirm` que estaba en el

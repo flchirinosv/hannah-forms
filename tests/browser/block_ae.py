@@ -275,7 +275,7 @@ try:
     smtp.reset()
     st5, body5, j5 = remind(f5)
     data5 = smtp.messages[-1]["data"] if smtp.messages else ""
-    url5 = re.search(r"https?://[^\"<\s]+/f/[^\"<\s]+\?t=([A-Z0-9]{16})", data5)
+    url5 = re.search(r"https?://[^\"<\s]+/e/[^\"<\s]+\?t=([A-Z0-9]{16})", data5)
     with_date = "31/12/2030 18:30" in data5 and "cierra el" in data5 and url5 is not None
     set_close(f5, "")
     smtp.reset()

@@ -35,9 +35,9 @@ def close_settings(v):
 
 def fill_form(slug, data):
     h = vf.Http()
-    s, html, u = h.get('/f/' + slug)
+    s, html, u = h.get('/e/' + slug)
     tok = re.search(r'name="_token" value="([^"]+)"', html).group(1)
-    return h.post('/f/' + slug, {'_token': tok, **data})
+    return h.post('/e/' + slug, {'_token': tok, **data})
 
 vf.mysql("DELETE FROM forms WHERE title LIKE '[BT] D%'")
 vf.mysql("DELETE FROM rate_limits WHERE scope LIKE 'dash:create%'")
@@ -244,7 +244,7 @@ with vf.VF(R) as v:
     # D25
     v.page.locator('#stFont').select_option(''); v.page.wait_for_timeout(200)
     note_default = 'Predeterminada' in note.inner_text()
-    _, fill_html, _ = vf.Http().get('/f/bt-p-blico-simple')
+    _, fill_html, _ = vf.Http().get('/e/bt-p-blico-simple')
     R.check('D25', note_default and '@font-face' not in fill_html, 'por defecto sin @font-face en el publicado')
     v.page.locator('#formSettingsModal .modal-footer .btn-outline-secondary, #formSettingsModal .modal-footer .btn-secondary').first.evaluate('e=>e.click()')
     v.page.wait_for_timeout(200)

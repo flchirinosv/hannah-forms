@@ -99,7 +99,7 @@ final class PublicUrl
     /** URL pública de respuesta de un formulario. */
     public static function fillUrl(string $slug): string
     {
-        return self::base() . '/f/' . rawurlencode($slug);
+        return self::base() . '/e/' . rawurlencode($slug);
     }
 
     /** URL de la página de embed (mismo formulario, action distinto). */
@@ -139,7 +139,7 @@ final class PublicUrl
      *
      * Que las dos credenciales compartan el hueco de la query es lo que hace que
      * el `action` del POST del formulario no se toque: la invitación es un enlace
-     * al GET y el canje del código va por su propia ruta (`/f/{slug}/code`).
+     * al GET y el canje del código va por su propia ruta (`/e/{slug}/code`).
      */
     public static function rosterUrl(string $slug, string $code): string
     {

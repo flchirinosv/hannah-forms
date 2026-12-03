@@ -15,7 +15,7 @@ use App\Services\QuizScore;
 /**
  * Cierre del IDOR de la página pública de gracias.
  *
- * `GET /f/{slug}/thanks` es PÚBLICA y sin sesión. Antes se identificaba la
+ * `GET /e/{slug}/thanks` es PÚBLICA y sin sesión. Antes se identificaba la
  * respuesta con `?sid=N`, el AUTO_INCREMENT de `submissions`: un entero corto y
  * correlativo que cualquiera podía recorrer, y la vista del quiz enseñaba la
  * respuesta literal de la persona (`Tu respuesta: PATCH`) junto a la correcta.

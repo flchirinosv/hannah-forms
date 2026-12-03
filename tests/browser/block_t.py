@@ -57,9 +57,9 @@ def settings(fid, obj):
 def submit_fill(fid, slug, val):
     fld = vf.db1(f"SELECT id FROM fields WHERE form_id={fid} AND type='text' ORDER BY id LIMIT 1")[0]
     h = vf.Http()
-    s, html, _ = h.get(f"/f/{slug}")
+    s, html, _ = h.get(f"/e/{slug}")
     tok = h.csrf(html)
-    s, html, url = h.req("POST", f"/f/{slug}", {"_token": tok, f"field_{fld}": val})
+    s, html, url = h.req("POST", f"/e/{slug}", {"_token": tok, f"field_{fld}": val})
     return s, url
 
 def title_of(fid):
@@ -412,9 +412,9 @@ try:
         ids = vf.mysql(f"SELECT id FROM fields WHERE form_id={fid22}")
         vf.mysql(f"UPDATE fields SET is_required=1 WHERE form_id={fid22}")
     publish_http(ah, fid22); slug22 = slug_of(fid22)
-    hh = vf.Http(); s0, hp, _ = hh.get(f"/f/{slug22}"); tk = hh.csrf(hp)
+    hh = vf.Http(); s0, hp, _ = hh.get(f"/e/{slug22}"); tk = hh.csrf(hp)
     fld22 = vf.db1(f"SELECT id FROM fields WHERE form_id={fid22}")[0]
-    s, hp2, _ = hh.req("POST", f"/f/{slug22}", {"_token": tk, f"field_{fld22}": ""})
+    s, hp2, _ = hh.req("POST", f"/e/{slug22}", {"_token": tk, f"field_{fld22}": ""})
     R.check("T22", s == 200 and ("obligatorio" in hp2.lower() or "required" in hp2.lower() or "error" in hp2.lower()),
             f"http={s} no hay AJAX de fill; se valida el repintado del POST")
 

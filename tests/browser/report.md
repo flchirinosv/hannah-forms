@@ -33,9 +33,18 @@ Generado: 2026-11-03 21:42:27
 | AA6 | OK | Con identificador «cédula» o «indicador» |  solo lo que dice el archivo Subir y mapear columnas Atributos No hay atributos. Salen de las columnas del archivo que subas, y se usan para filtrar y agrupar las respuestas. Vaciar la lista quita a todas las personas. El catálogo de atributos se queda. Vaciar la lista Cédula Nombre completo Correo Teléfono Añadir a la lista Agregar participante Editar a © 2026 VanillaForms · Vanilla PHP + MySQL + nginx Confirmar la acción Cancelar Sí, continuar  |
 | AA7 | OK | Pulsa el botón con pendientes pero **identificador cambiado a cédula** justo antes | status=200 (el documento espera 403; la app responde ok:false sin enviar) json=El correo solo se manda cuando el identificador del formulario es «correo electrónico». Con cedula el enlace va en la columna «Código» de la lista, y cada uno lo reparte quien lo gestiona. mails=0 pending=2 |
 | AA8 | OK | Pulsa el botón en un formulario que **no es de lista** | status=404 |
-| AA9 | OK | El correo que llega | form=True url=True count=True lista=True From: BT <noreply@bt.local> To: p01@bt.local Subject: =?UTF-8?B?SW52aXRhY2nDs24gYSBbQlRdIEFBIGludml0YWNpb25lcyA5MDlhY2U1Mg==?= Date: Sun, 01 Nov 2026 14:08:16 +0000 Message-ID: <838ed651ce5622729306f039d1a6e1b9@127.0.0.1> MIME-Version: |
-| AA10 | OK | El correo a alguien **sin nombre** | From: BT <noreply@bt.local> To: p01@bt.local Subject: =?UTF-8?B?SW52aXRhY2nDs24gYSBbQlRdIEFBIGludml0YWNpb25lcyA5MDlhY2U1Mg==?= Date: Sun, 01 Nov 2026 14:08:16 +0000 Message-ID: |
-| AA11 | OK | Abre el enlace del correo con un navegador sin sesión | status=200 url=http://127.0.0.1:10001/f/bt-aa-invitaciones-909ace52?t=X6EGTTFED8P3KG3R |
+| AA9 | OK | El correo que llega | form=True url=True count=True lista=True From: BT <noreply@bt.local>
+ To: p01@bt.local
+ Subject: =?UTF-8?B?SW52aXRhY2nDs24gYSBbQlRdIEFBIGludml0YWNpb25lcyA5MDlhY2U1Mg==?=
+ Date: Sun, 01 Nov 2026 14:08:16 +0000
+ Message-ID: <838ed651ce5622729306f039d1a6e1b9@127.0.0.1>
+ MIME-Version: |
+| AA10 | OK | El correo a alguien **sin nombre** | From: BT <noreply@bt.local>
+ To: p01@bt.local
+ Subject: =?UTF-8?B?SW52aXRhY2nDs24gYSBbQlRdIEFBIGludml0YWNpb25lcyA5MDlhY2U1Mg==?=
+ Date: Sun, 01 Nov 2026 14:08:16 +0000
+ Message-ID: |
+| AA11 | OK | Abre el enlace del correo con un navegador sin sesión | status=200 url=http://127.0.0.1:10001/e/bt-aa-invitaciones-909ace52?t=X6EGTTFED8P3KG3R |
 | AA12 | OK | Pulsa el botón dos veces seguidas | status=200 mensaje=No quedaba nadie pendiente de invitación. mails=37 |
 | AA13 | OK | Deja caer el SMTP a mitad de una tanda (con 10 pendientes) | mails=4 pending=6 msg=Se mandaron 4 invitaciones. Se paró tras 3 fallos seguidos: el servidor de correo no está aceptando mensajes. Se mandaron 4 antes. |
 | AA14 | OK | Con una dirección **inválida** entre las pendientes (por ejemplo `sin-arroba`) | mails=7 bad=NULL good=2026-11-01 14:09:11 msg=Se mandaron 7 invitaciones. Se mandaron 7 invitaciones y 1 fallaron. Los que fallaron siguen en la lista de pendientes. |
@@ -337,8 +346,8 @@ Generado: 2026-11-03 21:42:27
 
 | # | Estado | Qué se comprobó | Detalle |
 |---|---|---|---|
-| F1 | FALLA | Rellenar todo y enviar | la doc exige token; hoy 302 -> /f/bt-p-blico-simple/thanks (solo se añade ?t= con quiz activo) |
-| F2 | OK | Abrir la URL de gracias de otra persona | quiz thanks anónimo -> 200, /f/bt-quiz/thanks?t=f5c0b46cc9b5511777bea68b8e111425 |
+| F1 | FALLA | Rellenar todo y enviar | la doc exige token; hoy 302 -> /e/bt-p-blico-simple/thanks (solo se añade ?t= con quiz activo) |
+| F2 | OK | Abrir la URL de gracias de otra persona | quiz thanks anónimo -> 200, /e/bt-quiz/thanks?t=f5c0b46cc9b5511777bea68b8e111425 |
 | F3 | OK | Reusar la URL de gracias cambiando el número del token | token alterado -> 200 |
 | F4 | OK | Enviar un campo inválido saltándose la validación del navegador | inválido por servidor: 200, 15->15 |
 | F5 | OK | Marcar un campo obligatorio con un espacio «   » | espacios: 200, 15->15 |
@@ -350,12 +359,12 @@ Generado: 2026-11-03 21:42:27
 | F11 | OK | Un campo con condición que se cumple | oculto->visible: True->True, guardado=['valor B'] |
 | F12 | OK | Un campo con condición que NO se cumple | envío 302; oculto no guardado=None |
 | F13 | OK | Condición sobre un campo dentro de una sección con su propia condición | AND sección+hijo: False,True,False,False |
-| F14 | OK | Responder el último paso de un multipágina | último paso -> 302 /f/feedback-de-curso-multi-paso-copia/thanks |
+| F14 | OK | Responder el último paso de un multipágina | último paso -> 302 /e/feedback-de-curso-multi-paso-copia/thanks |
 | F15 | OK | Abrir dos veces el mismo formulario con barajado activado | 4 órdenes distintos en 8 GET |
 | F16 | OK | Con avance automático activado, responder un paso | auto avanza=True; recarga con borrador no avanza=True |
 | F17 | OK | Con avance automático, un paso con un ranking de posiciones repetidas | ranking duplicado no avanza solo |
 | F18 | OK | Insertar el `<iframe>` de embed en una página **del mismo dominio** | iframe mismo dominio: 2 frames |
-| F19 | FALLA | Abrir `/f/{slug}/embed` sin el embed activado | embed desactivado -> 200 |
+| F19 | FALLA | Abrir `/e/{slug}/embed` sin el embed activado | embed desactivado -> 200 |
 | F20 | OK | Cambiar el idioma con `?lang=en` (o el selector si existe) | ?lang=en -> 200 |
 | F21 | OK | Elegir la 3.ª de 5 estrellas, y luego pasar el ratón por la 5.ª y salir | hover=5, fuera=3, valor=3 |
 | F22 | OK | Responder un ranking con los botones ▲▼ (mover una fila arriba y otra abajo) | orden=['Dos', 'Uno', 'Tres'], inputs=['1', '2', '3'], guardado=['{"Uno":"2","Dos":"1","Tres":"3"}'] |
@@ -392,12 +401,12 @@ Generado: 2026-11-03 21:42:27
 | I1 | OK | Formulario en modo `public` (por defecto) | GET 200 con campo; POST 200 |
 | I2 | OK | Cambiar a modo `email` y abrir el enlace sin haber pedido acceso | GET 200; pide acceso=True |
 | I3 | N/A | Pedir acceso con un email de la lista | Sin SMTP configurado: no se puede comprobar la entrega del correo |
-| I4 | OK | Pedir acceso con un email **fuera** de la lista | {'lista': (302, 'http://127.0.0.1:10001/f/bt-email/access'), 'fuera': (302, 'http://127.0.0.1:10001/f/bt-email/access')} |
+| I4 | OK | Pedir acceso con un email **fuera** de la lista | {'lista': (302, 'http://127.0.0.1:10001/e/bt-email/access'), 'fuera': (302, 'http://127.0.0.1:10001/e/bt-email/access')} |
 | I5 | OK | Enviar el formulario sin acceso válido | POST sin acceso: 403 |
 | I6 | OK | Usar un enlace de acceso de **otro formulario** | token de allowlist en email: 200, pide acceso=True |
 | I7 | OK | Quitar un email de la lista y usar su enlace ya activating | antes=True, después_pide_acceso=True |
 | I8 | OK | Abrir el formulario en una ventana privada y usar un enlace válido | con token=True, tras sesión=True, otra sesión pide=True |
-| I9 | OK | Ver el enlace copiado y el QR de un formulario con acceso restringido | share=http://127.0.0.1:10001/f/bt-allowlist, QR=200, destino pide acceso=True |
+| I9 | OK | Ver el enlace copiado y el QR de un formulario con acceso restringido | share=http://127.0.0.1:10001/e/bt-allowlist, QR=200, destino pide acceso=True |
 | I10 | OK | Pantalla *Participantes* en modo `allowlist`, escribir un correo y pulsar *Añadir* | aviso_inicial=1, sin_recarga=True, filas=1, valor="", foco=accessAddEmail, aviso_final=0 |
 | I11 | OK | En la misma caja, escribir un correo ya presente y pulsar *Añadir* | filas=1, error="i10@bt.local ya estaba en la lista." |
 | I12 | OK | Escribir un correo sin formato y pulsar *Añadir* | filas=1, validez=False, typeMismatch=True, motivo="Please enter an email address." |
@@ -473,7 +482,7 @@ Generado: 2026-11-03 21:42:27
 | # | Estado | Qué se comprobó | Detalle |
 |---|---|---|---|
 | M1 | OK | Honeypot activo (por defecto) | GET=200; wrapper=True; input=True; tabindex=True; css=True |
-| M2 | OK | Rellenar el honeypot a mano y enviar | POST=200; destino=http://127.0.0.1:10001/f/bt-m-seguridad/thanks; submissions 0->0 |
+| M2 | OK | Rellenar el honeypot a mano y enviar | POST=200; destino=http://127.0.0.1:10001/e/bt-m-seguridad/thanks; submissions 0->0 |
 | M3 | N/A | Turnstile con las dos claves | Turnstile no configurado: TURNSTILE_SITE_KEY y TURNSTILE_SECRET_KEY vacíos; no hay widget real que probar |
 | M4 | OK | Turnstile activado **sin** claves en `.env` | GET=200 (página cerrada); POST=403 |
 | M5 | OK | Enviar el mismo formulario 11 veces en 10 minutos desde la misma IP | estados=[302, 302, 302, 302, 302, 302, 302, 302, 302, 302, 429]; permitidos=10; ultimo=429; submissions=12 (antes 2) |
@@ -628,7 +637,7 @@ Generado: 2026-11-03 21:42:27
 
 | # | Estado | Qué se comprobó | Detalle |
 |---|---|---|---|
-| T1 | OK | Ficha de un formulario **borrador** → «Publicar» | navs=[] url='http://127.0.0.1:10001/f/bt-t-ficha-10315b6e' {'badge': 'Publicado', 'share': 'Abrir en nueva pestaña\nEste enlace apunta a una dirección local, así que el QR y el enlace solo abren en esta red. Si la app se sirve en otro dominio, define APP_PUBLIC_URL en el .env.\n\nEl embed está desactivado. Actívalo en la Configuración del constructor para obtener el código iframe.', 'qr': True, 'iframe': True, 'actions': 'Guardar\nCerrar\nEliminar'} |
+| T1 | OK | Ficha de un formulario **borrador** → «Publicar» | navs=[] url='http://127.0.0.1:10001/e/bt-t-ficha-10315b6e' {'badge': 'Publicado', 'share': 'Abrir en nueva pestaña\nEste enlace apunta a una dirección local, así que el QR y el enlace solo abren en esta red. Si la app se sirve en otro dominio, define APP_PUBLIC_URL en el .env.\n\nEl embed está desactivado. Actívalo en la Configuración del constructor para obtener el código iframe.', 'qr': True, 'iframe': True, 'actions': 'Guardar\nCerrar\nEliminar'} |
 | T2 | FALLA | El mismo formulario → «Cerrar» (con confirmación) | dialogo=0 navs=[] {'badge': 'Cerrado', 'share': 'Publica el formulario para obtener el enlace de respuesta.\n\nPublicar ahora', 'actions': 'Guardar\nReabrir\nEliminar'} |
 | T3 | OK | Publicar y cerrar dos veces seguidas en la misma pantalla | {'badge': 'Cerrado', 'share': 'Publica el formulario para obtener el enlace de respuesta.\n\nPublicar ahora', 'actions': 'Guardar\nReabrir\nEliminar'} |
 | T4 | FALLA | Ficha → «Ajustes del formulario» → cambiar el nombre y guardar | navs=[] y=2100->2100 {'h': '[BT] T ficha 10315b6e', 'open': 6, 'closed': 0, 'y': 2100} |
@@ -739,13 +748,13 @@ Generado: 2026-11-03 21:42:27
 | W8 | OK | Importar una lista con **dos correos iguales** y cambiar a «Correo electrónico» | 422 {"ok": false, "error": "No se puede cambiar el identificador a «correo»: 2 personas pasarían a compartir la misma identidad («igual@bt.local»). Corrige la lista antes de cambiarlo."} |
 | W9 | OK | Una lista con nueve correos repetidos y cambiar a «Correo electrónico» | citados=5 {"ok": false, "error": "No se puede cambiar el identificador a «correo»: 18 personas pasarían a compartir la misma identidad («rep0@bt.local», «rep1@bt.local», «rep2@bt.local», «rep3@bt.local», «rep4@bt.local»). Corrige la lista antes de cambiarlo."} |
 | W10 | OK | Una lista en la que todo el mundo tiene correo, cambiar a «Correo electrónico» y guardar | {'ok': True, 'message': 'Ajustes guardados.', 'html': {'vfSlotStatusBadge': '<span class="app-status app-status-published">Publicado</span>\n', 'vfSlotReviewTrail': '', 'vfSlotActions': '<div class="row g-2 mb-4">\n    <div class="col">\n        <button type="submit" form="formUpdate" class="btn btn-outline-primary w-100 app-form-cta"><i class="fa-solid fa-floppy-disk me-1"></i>Guardar</button>\n    </div>\n                                        <div class="col">\n                               |
-| W11 | OK | Con la lista reescrita, entrar por un enlace con el código viejo | 200 http://127.0.0.1:10001/f/bt-w-reescribe-6b37fd57?t=25G29ZYP8HGBTJ5W |
+| W11 | OK | Con la lista reescrita, entrar por un enlace con el código viejo | 200 http://127.0.0.1:10001/e/bt-w-reescribe-6b37fd57?t=25G29ZYP8HGBTJ5W |
 | W12 | OK | Poner `public` en un formulario que tenía lista | {'ok': True, 'message': 'Ajustes guardados.', 'html': {'vfSlotStatusBadge': '<span class="app-status app-status-published">Publicado</span>\n', 'vfSlotReviewTrail': '', 'vfSlotActions': '<div class="row g-2 mb-4">\n    <div class="col">\n        <button type="submit" form="formUpdate" class="btn btn-outline-primary w-100 app-form-cta"><i class="fa-solid fa-floppy-disk me-1"></i>Guardar</button>\n    </div>\n                                        <div class="col">\n                               |
 | W13 | OK | El formulario en `roster`, con los botones de la ficha (*Publicar*, *Compartir*) | roster='Guardar\nCerrar\nEliminar' public='Guardar\nCerrar\nEliminar' |
 | W14 | OK | Abrir la puerta de un formulario en lista con identificador «Cédula», sin `?t=` | {'label': 'Tu cédula', 'ph': 'Ej.: V-12345678', 'note': '\n                La cédula y el código de invitación son personales: no los compartas.            '} |
 | W15 | OK | Cambiar el identificador a «Código» y volver a abrir la puerta sin `?t=` | {'label': 'Tu código personal', 'ph': 'Los 16 caracteres de tu código'} |
-| W16 | OK | Con identificador «Correo electrónico», escribir en la puerta la **cédula** de alguien de la lista | 200 http://127.0.0.1:10001/f/bt-w-puerta-6b37fd57 |
-| W17 | OK | Con identificador «Cédula», escribir la cédula de un participante | 200 http://127.0.0.1:10001/f/bt-w-puerta-6b37fd57?t=S6CC6YX8NKCW2AFK |
+| W16 | OK | Con identificador «Correo electrónico», escribir en la puerta la **cédula** de alguien de la lista | 200 http://127.0.0.1:10001/e/bt-w-puerta-6b37fd57 |
+| W17 | OK | Con identificador «Cédula», escribir la cédula de un participante | 200 http://127.0.0.1:10001/e/bt-w-puerta-6b37fd57?t=S6CC6YX8NKCW2AFK |
 | W18 | OK | Pulsar el «?» de ayuda del desplegable «Con qué se identifica» |  |
 | W19 | OK | Mirar el aviso de debajo del desplegable en modo lista | Solo entran las personas del listado, con su código o con el identificador elegido. La lista se gestiona en la tarjeta de Acceso. |
 ### Bloque X

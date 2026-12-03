@@ -205,7 +205,7 @@ class FormAccessTest
         $html = $this->getFill($token);
 
         assertTrue(
-            str_contains($html, 'action="/f/' . self::$slug . '?t=' . $token . '"'),
+            str_contains($html, 'action="/e/' . self::$slug . '?t=' . $token . '"'),
             'el action del formulario lleva el token'
         );
     }
@@ -373,7 +373,7 @@ class FormAccessTest
         ));
         assertSame(1, count($aLaLista), 'un correo, y solo a la persona de la lista');
         assertTrue(
-            str_contains((string) $aLaLista[0]['html'], 'https://forms.example.com/f/'),
+            str_contains((string) $aLaLista[0]['html'], 'https://forms.example.com/e/'),
             'y el enlace sale de PublicUrl, no de app.url: ' . substr((string) $aLaLista[0]['html'], 0, 200)
         );
     }
@@ -631,7 +631,7 @@ class FormAccessTest
         assertSame(200, $ok['status'], 'para uno de la lista, enlace');
         $json = json_decode($ok['body'], true);
         assertTrue(
-            is_array($json) && str_contains((string) ($json['url'] ?? ''), 'https://forms.example.com/f/'),
+            is_array($json) && str_contains((string) ($json['url'] ?? ''), 'https://forms.example.com/e/'),
             'absoluto, con PublicUrl: ' . $ok['body']
         );
 
@@ -698,7 +698,7 @@ class FormAccessTest
         return (int) ($row['c'] ?? 0);
     }
 
-    /** GET /f/{slug} con `?t=` opcional. Devuelve el HTML. */
+    /** GET /e/{slug} con `?t=` opcional. Devuelve el HTML. */
     private function getFill(?string $token = null, ?string $slug = null): string
     {
         $_GET = $token === null ? [] : ['t' => $token];
@@ -715,7 +715,7 @@ class FormAccessTest
         return $html;
     }
 
-    /** POST /f/{slug}: el envío de verdad. */
+    /** POST /e/{slug}: el envío de verdad. */
     private function postSubmit(?string $token = null): array
     {
         $_GET = $token === null ? [] : ['t' => $token];
@@ -735,7 +735,7 @@ class FormAccessTest
         return $this->invokeFill('submit');
     }
 
-    /** POST /f/{slug}/access: pedir el enlace. */
+    /** POST /e/{slug}/access: pedir el enlace. */
     private function postAccess(string $email): array
     {
         $_GET = [];

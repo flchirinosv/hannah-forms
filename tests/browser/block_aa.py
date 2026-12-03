@@ -248,7 +248,7 @@ try:
     mails = list(smtp.messages)
     all_data = "\n".join(m["data"] for m in mails)
     a9_form = all("formulario" in m["data"].lower() for m in mails)
-    a9_url = all(re.search(r"https?://[^\"<\s]+/f/[^\"<\s]+\?t=[A-Z0-9]{16}", m["data"]) for m in mails)
+    a9_url = all(re.search(r"https?://[^\"<\s]+/e/[^\"<\s]+\?t=[A-Z0-9]{16}", m["data"]) for m in mails)
     a9_count = not re.search(r"\b(?:37|38|400)\s+(?:personas|participantes|invitados)\b", all_data, re.I)
     a9_lista = "lista" not in all_data.lower()
     R.check("AA9", a9_form and a9_url and a9_count and a9_lista,
@@ -259,7 +259,7 @@ try:
             bool(no_name) and "Hola" not in no_name[0]["data"]
             and bool(named) and "Hola Persona 02" in named[0]["data"],
             (no_name[0]["data"][:180] if no_name else "sin correo sin nombre"))
-    url = re.search(r"https?://[^\"<\s]+/f/[^\"<\s]+\?t=([A-Z0-9]{16})", mails[0]["data"])
+    url = re.search(r"https?://[^\"<\s]+/e/[^\"<\s]+\?t=([A-Z0-9]{16})", mails[0]["data"])
     visitor = vf.Http()
     if url:
         path = url.group(0).split(vf.BASE, 1)[-1]

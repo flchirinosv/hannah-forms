@@ -1,5 +1,25 @@
 
 
+## URL pública editable (2026-11-17)
+
+El prefijo público pasa de `/f/{slug}` a `/e/{slug}` en rutas, enlaces, QR,
+embeds, correos y documentación. No se añade una redirección desde `/f/`: los
+enlaces antiguos se rompen a propósito y la ficha avisa antes de cambiarlos.
+
+- El sufijo es contenido de la ficha, no un derivado del título: vive junto a
+  `/e/` en el formulario de Detalles, `Form::update()` recibe `null` cuando no
+  hay que tocarlo, y cambiar el título no lo reescribe.
+- `Form::normalizeSlug()` quita acentos, mayúsculas, espacios y caracteres
+  fuera de `[a-z0-9-]`; `slugInUse()` comprueba la colisión excluyendo el propio
+  formulario y la violación UNIQUE se traduce al mismo error de usuario.
+- Cambiar el slug repinta `vfSlotShare` desde `FormPanel::slots()`, con el
+  enlace y el QR calculados en servidor por `PublicUrl`; el QR lleva el slug en
+  la caché para que no se repita el SVG anterior. El aviso dice que enlaces, QR
+  e iframes antiguos dejan de servir y el evento de log es `form.slug_change`.
+- El confirm vive en el `<form>` y solo se pide si el sufijo cambió; el botón
+  dice «Cambiar URL». Sin JavaScript el POST normal recarga y muestra el mismo
+  aviso.
+
 ## AG5 — Claves de Cloudflare Turnstile por UI (2026-10-21)
 
 Mueve las claves de Turnstile del `.env` al panel. El anti-bot es **opt-in por

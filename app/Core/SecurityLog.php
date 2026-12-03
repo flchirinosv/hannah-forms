@@ -213,6 +213,7 @@ final class SecurityLog
             'form.delete',
             'form.duplicate',
             'form.publish',
+            'form.slug_change',
             'form.review_request',
             'form.review_approve',
             'form.review_reject',

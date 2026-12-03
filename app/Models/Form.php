@@ -83,12 +83,28 @@ class Form
         return $slug;
     }
 
+    public static function normalizeSlug(string $slug): string
+    {
+        $slug = strtolower(trim($slug));
+        $slug = (string) preg_replace('/[^a-z0-9]+/', '-', $slug);
+        return trim($slug, '-');
+    }
+
     public static function slugify(string $text): string
     {
-        $text = strtolower(trim($text));
-        $text = preg_replace('/[^a-z0-9]+/', '-', $text);
-        $text = trim($text, '-');
-        return $text !== '' ? $text : 'form-' . substr(bin2hex(random_bytes(4)), 0, 6);
+        $slug = self::normalizeSlug($text);
+        return $slug !== '' ? $slug : 'form-' . substr(bin2hex(random_bytes(4)), 0, 6);
+    }
+
+    public static function slugInUse(string $slug, ?int $excludeId = null): bool
+    {
+        $sql = 'SELECT id FROM forms WHERE slug = :slug';
+        $params = ['slug' => $slug];
+        if ($excludeId !== null) {
+            $sql .= ' AND id <> :id';
+            $params['id'] = $excludeId;
+        }
+        return self::db()->fetch($sql . ' LIMIT 1', $params) !== null;
     }
 
     /**
@@ -326,12 +342,31 @@ class Form
         );
     }
 
-    public static function update(int $id, string $title, string $description, string $status = 'draft'): void
+    public static function update(int $id, string $title, string $description, string $status = 'draft', ?string $slug = null): void
     {
-        self::db()->execute(
-            'UPDATE forms SET title = :title, description = :description, status = :status WHERE id = :id',
-            ['id' => $id, 'title' => $title, 'description' => $description, 'status' => $status]
-        );
+        $set = 'title = :title, description = :description, status = :status';
+        $params = ['id' => $id, 'title' => $title, 'description' => $description, 'status' => $status];
+
+        if ($slug !== null) {
+            $slug = self::normalizeSlug($slug);
+            if ($slug === '' || mb_strlen($slug) > 190) {
+                throw new \InvalidArgumentException('La URL pública debe tener entre 1 y 190 caracteres.');
+            }
+            if (self::slugInUse($slug, $id)) {
+                throw new \RuntimeException('Ya existe otro formulario con esa URL pública.');
+            }
+            $set .= ', slug = :slug';
+            $params['slug'] = $slug;
+        }
+
+        try {
+            self::db()->execute('UPDATE forms SET ' . $set . ' WHERE id = :id', $params);
+        } catch (\PDOException $e) {
+            if ($slug !== null && str_contains($e->getMessage(), 'slug')) {
+                throw new \RuntimeException('Ya existe otro formulario con esa URL pública.', 0, $e);
+            }
+            throw $e;
+        }
         self::bumpDashboardCache();
     }
 

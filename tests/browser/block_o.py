@@ -96,7 +96,7 @@ try:
             except OSError:
                 time.sleep(.1)
         req = urllib.request.Request(
-            f"http://127.0.0.1:10003/f/{slug}", data=b"x=" + b"x" * (2 * 1024 * 1024),
+            f"http://127.0.0.1:10003/e/{slug}", data=b"x=" + b"x" * (2 * 1024 * 1024),
             headers={"Content-Type": "application/x-www-form-urlencoded"}, method="POST")
         try:
             resp = urllib.request.urlopen(req, timeout=20)
@@ -115,13 +115,13 @@ try:
 
     # 500 real: un trigger temporal hace fallar el INSERT de submissions.
     fill = Http()
-    sf, fill_html, _ = fill.get(f"/f/{slug}")
+    sf, fill_html, _ = fill.get(f"/e/{slug}")
     ftok = fill.csrf(fill_html)
     fill_data = {"_token": ftok, "field_277208": "BT O", "field_277209": "o@bt-o.test", "field_277210[]": "Sí"}
     mysql("DROP TRIGGER IF EXISTS bt_o_forced_500")
     mysql("CREATE TRIGGER bt_o_forced_500 BEFORE INSERT ON submissions FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='bt o forced failure'")
     try:
-        st, body, _ = fill.req("POST", f"/f/{slug}", fill_data, follow=False)
+        st, body, _ = fill.req("POST", f"/e/{slug}", fill_data, follow=False)
         page_status[500] = (st, body)
     finally:
         mysql("DROP TRIGGER IF EXISTS bt_o_forced_500")
@@ -139,7 +139,7 @@ try:
     st429 = None
     body429 = ""
     for i in range(11):
-        st429, body429, _ = fill.req("POST", f"/f/{slug}", fill_data, follow=False)
+        st429, body429, _ = fill.req("POST", f"/e/{slug}", fill_data, follow=False)
     mysql(f"DELETE FROM rate_limits WHERE scope='submit:{f_simple}'")
     page_status[429] = (st429, body429)
 

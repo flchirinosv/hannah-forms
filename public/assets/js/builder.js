@@ -2264,7 +2264,7 @@
         if (previewBtn) {
             previewBtn.addEventListener('click', () => {
                 if (appEl.dataset.slug) {
-                    window.open('/f/' + appEl.dataset.slug, '_blank');
+                    window.open('/e/' + appEl.dataset.slug, '_blank');
                 }
             });
         }

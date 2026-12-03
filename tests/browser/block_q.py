@@ -160,7 +160,7 @@ try:
         slug_main, slug_pages, slug_desc = slug_of(fid_main), slug_of(fid_pages), slug_of(fid_desc)
 
         # Q8 — salto sin etiqueta: no se inventa «Página N» y el pie sigue.
-        v.goto(f"/f/{slug_pages}", wait=700)
+        v.goto(f"/e/{slug_pages}", wait=700)
         blocks = v.page.locator(".vf-page-block")
         b2 = blocks.nth(1)
         foot2 = b2.locator(".vf-page-footer").inner_text()
@@ -170,7 +170,7 @@ try:
                 f"bloques={blocks.count()} head2={b2.locator('.vf-page-head').count()} pie={foot2!r}")
 
         # Q9 — salto con descripción y sin etiqueta: cabecera con descripción, sin título inventado.
-        v.goto(f"/f/{slug_desc}", wait=700)
+        v.goto(f"/e/{slug_desc}", wait=700)
         b2 = v.page.locator(".vf-page-block").nth(1)
         d9 = {
             "head": b2.locator(".vf-page-head").count(),
@@ -180,7 +180,7 @@ try:
         R.check("Q9", d9["head"] == 1 and d9["title"] == 0 and "Descripción del paso 2" in d9["desc"], str(d9))
 
         # Q10 — sección publicada: hijos sin línea vertical y sin tinte doble.
-        v.goto(f"/f/{slug_main}", wait=700)
+        v.goto(f"/e/{slug_main}", wait=700)
         vf_children_css = re.search(r"\.vf-section-children\s*\{([^}]*)\}", css).group(1)
         q10 = {"sections": v.page.locator(".vf-section-block").count(),
                "children": v.page.locator(".vf-section-children [data-vf-field-id]").count()}

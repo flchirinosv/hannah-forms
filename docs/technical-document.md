@@ -404,8 +404,8 @@ re-sembrar: una migración nueva es la única forma de re-ejecutar un seed.
 | Dashboard | `/dashboard` | Lista de formularios + acciones |
 | Form show | `/forms/{id}` | Detalle, estado, enlace publico |
 | Builder | `/forms/{id}/builder` | Editor drag&drop de campos |
-| Fill | `/f/{slug}` | Formulario publico |
-| Thanks/Closed/Draft | `/f/...` | Estados de respuesta |
+| Fill | `/e/{slug}` | Formulario publico |
+| Thanks/Closed/Draft | `/e/...` | Estados de respuesta |
 | Analytics | `/forms/{id}/analytics` | Graficos + export |
 | Admin | `/admin` | Gestion general (usuarios, grupos, roles, log, formularios) |
 | Ajustes de la instancia | `/admin/settings` | Resumen; cada seccion tiene su URL (`/admin/settings/<seccion>`) |
@@ -453,7 +453,7 @@ Response: 200 {"ok": true} | 422 estructura inválida | 419 token inválido | 41
 
 **Enviar respuesta publica**
 ```
-POST /f/{slug}
+POST /e/{slug}
 Body: _token=<csrf>&field_{id}=valor
 Response: 200 -> fill/thanks (o 419 / 429 según validación/rate limit)
 ```

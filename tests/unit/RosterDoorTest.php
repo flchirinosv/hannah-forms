@@ -334,7 +334,7 @@ class RosterDoorTest
     }
 
     // =============================================================
-    // La página del código (POST /f/{slug}/code)
+    // La página del código (POST /e/{slug}/code)
     // =============================================================
 
     public function testElCodigoCorrectoCanjeaElAccesoYDevuelveLaUrlConElCodigo(): void
@@ -343,7 +343,7 @@ class RosterDoorTest
         $halt = $this->postCode((string) $p['code']);
 
         assertSame(302, $halt['status'] === 302 ? 302 : 0, 'redirige');
-        assertTrue(str_contains((string) ($halt['to'] ?? ''), '/f/' . self::$slug . '?t=' . $p['code']), 'a la puerta con el código');
+        assertTrue(str_contains((string) ($halt['to'] ?? ''), '/e/' . self::$slug . '?t=' . $p['code']), 'a la puerta con el código');
         assertSame('participant', (string) ($_SESSION['vf_form_access'][(int) self::$formId]['kind'] ?? ''), 'y deja permiso');
     }
 
@@ -401,7 +401,7 @@ class RosterDoorTest
         $halt = $this->postCode((string) $p['cedula']);
 
         assertSame(302, $halt['status'] === 302 ? 302 : 0, 'redirige');
-        assertTrue(str_contains((string) ($halt['to'] ?? ''), '/f/' . self::$slug . '?t=' . $p['code']), 'a la puerta con el código');
+        assertTrue(str_contains((string) ($halt['to'] ?? ''), '/e/' . self::$slug . '?t=' . $p['code']), 'a la puerta con el código');
         assertSame('participant', (string) ($_SESSION['vf_form_access'][(int) self::$formId]['kind'] ?? ''), 'y deja permiso');
     }
 
