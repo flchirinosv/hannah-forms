@@ -323,4 +323,32 @@
             });
         });
     }
+
+    // 8. Sincronización bidireccional selector de color <-> campo hex ([data-vf-color-for])
+    document.querySelectorAll('[data-vf-color-for]').forEach(function (picker) {
+        if (picker.getAttribute('data-vf-color-bound') === '1') {
+            return;
+        }
+        var targetId = picker.getAttribute('data-vf-color-for');
+        var textInput = targetId ? document.getElementById(targetId) : null;
+        if (!textInput) {
+            return;
+        }
+        picker.setAttribute('data-vf-color-bound', '1');
+
+        var syncFromPicker = function () {
+            textInput.value = picker.value;
+        };
+        picker.addEventListener('input', syncFromPicker);
+        picker.addEventListener('change', syncFromPicker);
+
+        textInput.addEventListener('input', function () {
+            var val = textInput.value.trim();
+            if (/^#[0-9a-fA-F]{6}$/.test(val)) {
+                picker.value = val;
+            } else if (/^#[0-9a-fA-F]{3}$/.test(val)) {
+                picker.value = '#' + val[1] + val[1] + val[2] + val[2] + val[3] + val[3];
+            }
+        });
+    });
 })();
