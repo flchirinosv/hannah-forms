@@ -374,6 +374,7 @@ $renderCard = static function (array $field) use ($old, $fieldTypes, $logicAttr,
     <link rel="stylesheet" href="<?= View::asset('css/bootstrap.min.css') ?>">
     <link rel="stylesheet" href="<?= View::asset('css/all.min.css') ?>">
     <link rel="stylesheet" href="<?= View::asset('css/app.css') ?>">
+    <link rel="stylesheet" href="<?= View::asset('css/theme-gf.css') ?>">
     <?php
     // P7 — Branding por formulario: las variables CSS del tema (inline) ganan
     // a las de app.css por orden de carga.

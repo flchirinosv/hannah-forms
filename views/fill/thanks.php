@@ -35,6 +35,7 @@ $quizTypeLabel = static function (string $type) use ($locale): string {
     <link rel="stylesheet" href="<?= View::asset('css/bootstrap.min.css') ?>">
     <link rel="stylesheet" href="<?= View::asset('css/all.min.css') ?>">
     <link rel="stylesheet" href="<?= View::asset('css/app.css') ?>">
+    <link rel="stylesheet" href="<?= View::asset('css/theme-gf.css') ?>">
     <?php
     // P7 — Tema inline (gana a app.css por orden de carga).
     $themeCss = \App\Services\FormSettings::themeCss($settings);

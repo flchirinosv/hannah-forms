@@ -38,6 +38,7 @@ if (($currentUser['role_name'] ?? '') === 'admin') {
     <link rel="stylesheet" href="<?= View::asset('css/bootstrap.min.css') ?>">
     <link rel="stylesheet" href="<?= View::asset('css/all.min.css') ?>">
     <link rel="stylesheet" href="<?= View::asset('css/app.css') ?>">
+    <link rel="stylesheet" href="<?= View::asset('css/theme-gf.css') ?>">
     <?= View::brandStyle() ?>
 </head>
 <?php // `data-csrf` es el token global del panel: `app.js` lo lee para mandarlo
@@ -162,6 +163,7 @@ if (($currentUser['role_name'] ?? '') === 'admin') {
                 <div class="collapse app-sidebar-user-menu" id="sidebarUserMenu">
                     <ul class="list-unstyled m-0">
                         <li><span class="app-sidebar-user-email"><?= View::escape($currentUser['email'] ?? '') ?></span></li>
+                        <li><a class="app-sidebar-user-link" href="/account/brand"><i class="fa-solid fa-palette" aria-hidden="true"></i>Mi marca y colores</a></li>
                         <li><a class="app-sidebar-user-link" href="/account/password"><i class="fa-solid fa-user-shield" aria-hidden="true"></i>Seguridad de mi cuenta</a></li>
                         <li>
                             <form method="post" action="/logout" class="m-0">
@@ -184,14 +186,74 @@ if (($currentUser['role_name'] ?? '') === 'admin') {
     </aside>
 
     <div class="app-content d-flex flex-column min-vh-100">
-        <header class="app-topbar app-navbar d-lg-none sticky-top">
-            <button class="app-topbar-toggle" type="button" data-bs-toggle="offcanvas" data-bs-target="#appSidebar" aria-controls="appSidebar" aria-label="Abrir la navegación">
-                <i class="fa-solid fa-bars" aria-hidden="true"></i>
-            </button>
-            <a class="app-topbar-brand" href="/">
-                <?= View::brandLogo('app-logo') ?>
-                <span class="fw-bold"><?= View::escape($appName) ?></span>
-            </a>
+        <?php
+        $headerInitials = '';
+        if ($currentUser !== null) {
+            $hParts = preg_split('/\s+/', trim((string) ($currentUser['name'] ?? ''))) ?: [];
+            foreach (array_slice($hParts, 0, 2) as $hp) {
+                if ($hp !== '') {
+                    $headerInitials .= mb_strtoupper(mb_substr($hp, 0, 1));
+                }
+            }
+            if ($headerInitials === '') {
+                $headerInitials = 'U';
+            }
+        }
+        ?>
+        <header class="app-topbar app-navbar gf-app-topbar sticky-top">
+            <div class="gf-app-topbar-left">
+                <button class="app-topbar-toggle d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#appSidebar" aria-controls="appSidebar" aria-label="Abrir la navegación">
+                    <i class="fa-solid fa-bars" aria-hidden="true"></i>
+                </button>
+                <a class="app-topbar-brand d-lg-none" href="/">
+                    <?= View::brandLogo('app-logo') ?>
+                    <span class="fw-bold"><?= View::escape($appName) ?></span>
+                </a>
+                <nav class="gf-app-topnav d-none d-lg-flex" aria-label="Accesos rápidos">
+                    <a href="/" class="gf-app-topnav-link">
+                        <i class="fa-solid fa-house me-1" aria-hidden="true"></i>Inicio
+                    </a>
+                    <a href="/dashboard" class="gf-app-topnav-link<?= $currentPath === '/dashboard' ? ' is-active' : '' ?>">
+                        <i class="fa-solid fa-table-cells-large me-1" aria-hidden="true"></i>Mis formularios
+                    </a>
+                    <?php if ($currentUser && \App\Core\Auth::can('forms.review')): ?>
+                    <a href="/review" class="gf-app-topnav-link<?= $currentPath === '/review' ? ' is-active' : '' ?>">
+                        <i class="fa-solid fa-clipboard-check me-1" aria-hidden="true"></i>Revisión
+                    </a>
+                    <?php endif; ?>
+                </nav>
+            </div>
+
+            <div class="gf-app-topbar-right">
+                <?php if ($currentUser !== null): ?>
+                <div class="dropdown">
+                    <button type="button" class="gf-app-profile-btn dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Perfil de <?= View::escape((string) ($currentUser['name'] ?? '')) ?>">
+                        <span class="gf-app-profile-avatar" aria-hidden="true"><?= View::escape($headerInitials) ?></span>
+                        <span class="gf-app-profile-name d-none d-sm-inline"><?= View::escape((string) ($currentUser['name'] ?? '')) ?></span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end gf-app-profile-menu">
+                        <li class="gf-app-profile-head">
+                            <div class="fw-semibold small"><?= View::escape((string) ($currentUser['name'] ?? '')) ?></div>
+                            <div class="text-muted" style="font-size:.78rem;"><?= View::escape((string) ($currentUser['email'] ?? '')) ?></div>
+                        </li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item" href="/"><i class="fa-solid fa-house me-2"></i>Página de inicio</a></li>
+                        <li><a class="dropdown-item" href="/dashboard"><i class="fa-solid fa-table-cells-large me-2"></i>Mis formularios</a></li>
+                        <li><a class="dropdown-item" href="/account/brand"><i class="fa-solid fa-palette me-2"></i>Mi marca y colores</a></li>
+                        <li><a class="dropdown-item" href="/account/password"><i class="fa-solid fa-user-shield me-2"></i>Seguridad de mi cuenta</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <form method="post" action="/logout" class="m-0">
+                                <?= \App\Core\Csrf::field() ?>
+                                <button type="submit" class="dropdown-item text-danger">
+                                    <i class="fa-solid fa-right-from-bracket me-2"></i>Cerrar sesión
+                                </button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+                <?php endif; ?>
+            </div>
         </header>
 
 <main class="container-fluid py-4 main-container flex-grow-1">
@@ -226,8 +288,6 @@ if (($currentUser['role_name'] ?? '') === 'admin') {
 
 <footer class="text-center text-muted small py-4 app-footer">
     <span class="mx-2">© <?= date('Y') ?> <?= View::escape($appName) ?></span>
-    <span class="mx-2">·</span>
-    <span>Vanilla PHP + MySQL + nginx</span>
 </footer>
     </div>
 </div>
@@ -269,5 +329,6 @@ if (($currentUser['role_name'] ?? '') === 'admin') {
 
 <script src="<?= View::asset('js/bootstrap.bundle.min.js') ?>"></script>
 <script src="<?= View::asset('js/app.js') ?>"></script>
+<script src="<?= View::asset('js/theme-gf.js') ?>" defer></script>
 </body>
 </html>

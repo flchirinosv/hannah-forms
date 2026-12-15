@@ -12,18 +12,68 @@ $relativeTs = static function (string $timestamp): string {
     return View::relative($timestamp);
 };
 ?>
-<div class="container-fluid px-lg-4">
-    <div class="d-flex flex-wrap align-items-center justify-content-between mb-4 gap-3">
-        <div>
-            <h2 class="h4 fw-bold mb-0">Hola, <?= View::escape($user['name']) ?> 👋</h2>
-            <p class="text-muted mb-0 small">Gestiona tus formularios y analiza las respuestas.</p>
+<div class="container-fluid px-lg-4 gf-dash-wrap">
+    <!-- Banda superior estilo Google Forms: Iniciar un formulario nuevo -->
+    <section class="gf-dash-gallery mb-4" aria-label="Iniciar un formulario nuevo">
+        <div class="d-flex flex-wrap align-items-center justify-content-between mb-3 gap-2">
+            <div>
+                <h2 class="h5 fw-semibold mb-0 gf-dash-section-title">Iniciar un formulario nuevo</h2>
+                <p class="text-muted mb-0 small">Hola, <?= View::escape($user['name']) ?> — crea uno en blanco o parte de una plantilla.</p>
+            </div>
+            <div class="app-head-actions d-flex align-items-center gap-2">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#newFormModal">
+                    <i class="fa-solid fa-layer-group me-1"></i>Galería de plantillas
+                </button>
+                <button type="button" class="btn btn-primary app-btn-create btn-sm" data-bs-toggle="modal" data-bs-target="#newFormModal">
+                    <i class="fa-solid fa-plus me-1"></i>Nuevo formulario
+                </button>
+            </div>
         </div>
-        <div class="app-head-actions">
-            <button type="button" class="btn btn-primary app-btn-create" data-bs-toggle="modal" data-bs-target="#newFormModal">
-                <i class="fa-solid fa-plus me-1"></i>Nuevo formulario
-            </button>
+
+        <div class="gf-tpl-strip">
+            <form method="post" action="/forms" class="gf-tpl-strip-form">
+                <?= \App\Core\Csrf::field() ?>
+                <input type="hidden" name="template" value="">
+                <button type="submit" class="gf-tpl-tile gf-tpl-tile-blank">
+                    <span class="gf-tpl-thumb gf-tpl-thumb-blank" aria-hidden="true">
+                        <i class="fa-solid fa-plus"></i>
+                    </span>
+                    <span class="gf-tpl-tile-name">Formulario en blanco</span>
+                    <span class="gf-tpl-tile-meta">Empieza desde cero</span>
+                </button>
+            </form>
+            <?php
+            $gfQuickTpls = is_array($templates ?? null) ? array_slice($templates, 0, 4) : [];
+            $gfQuickIcons = [
+                'text' => 'fa-i-cursor', 'textarea' => 'fa-align-left', 'email' => 'fa-envelope',
+                'number' => 'fa-hashtag', 'date' => 'fa-calendar', 'time' => 'fa-clock',
+                'datetime-local' => 'fa-calendar-check', 'select' => 'fa-caret-down',
+                'radio' => 'fa-circle-dot', 'checkbox' => 'fa-square-check',
+                'url' => 'fa-link', 'tel' => 'fa-phone', 'scale' => 'fa-star',
+                'range' => 'fa-sliders', 'nps' => 'fa-chart-column',
+                'star' => 'fa-star-half-stroke', 'matrix' => 'fa-table',
+                'ranking' => 'fa-list-ol', 'file' => 'fa-paperclip',
+            ];
+            foreach ($gfQuickTpls as $qTpl):
+                $qTipos = is_array($qTpl['types'] ?? null) ? $qTpl['types'] : [];
+                $qIcon = $gfQuickIcons[(string) ($qTipos[0] ?? '')] ?? 'fa-clipboard-list';
+            ?>
+            <form method="post" action="/forms" class="gf-tpl-strip-form">
+                <?= \App\Core\Csrf::field() ?>
+                <input type="hidden" name="template" value="<?= View::escape((string) $qTpl['key']) ?>">
+                <button type="submit" class="gf-tpl-tile">
+                    <span class="gf-tpl-thumb" aria-hidden="true">
+                        <span class="gf-tpl-thumb-bar"></span>
+                        <span class="gf-tpl-thumb-icon"><i class="fa-solid <?= View::escape($qIcon) ?>"></i></span>
+                        <span class="gf-tpl-thumb-lines"><i></i><i></i></span>
+                    </span>
+                    <span class="gf-tpl-tile-name"><?= View::escape((string) $qTpl['name']) ?></span>
+                    <span class="gf-tpl-tile-meta"><?= (int) $qTpl['questions'] ?> pregunta<?= (int) $qTpl['questions'] === 1 ? '' : 's' ?></span>
+                </button>
+            </form>
+            <?php endforeach; ?>
         </div>
-    </div>
+    </section>
 
     <?php
     $cards = [
@@ -36,8 +86,8 @@ $relativeTs = static function (string $timestamp): string {
     <div class="row g-3 mb-4">
         <?php foreach ($cards as $card): ?>
         <div class="col-6 col-lg-3">
-            <div class="card border-0 shadow-sm app-stat-card">
-                <div class="card-body d-flex align-items-center gap-3">
+            <div class="card border-0 shadow-sm app-stat-card gf-stat-compact">
+                <div class="card-body d-flex align-items-center gap-3 py-3">
                     <div class="app-stat-icon bg-<?= $card['color'] ?>-subtle text-<?= $card['color'] ?>">
                         <i class="fa-solid <?= $card['icon'] ?>"></i>
                     </div>
@@ -49,6 +99,10 @@ $relativeTs = static function (string $timestamp): string {
             </div>
         </div>
         <?php endforeach; ?>
+    </div>
+
+    <div class="d-flex flex-wrap align-items-center justify-content-between mb-3 gap-2">
+        <h3 class="h6 fw-semibold mb-0 gf-dash-section-title">Formularios recientes</h3>
     </div>
 
     <?php // F3 — Aviso permanente de que hay algo en revisión. Va fuera de las

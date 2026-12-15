@@ -22,15 +22,25 @@ $icon     = (string) ($icon ?? '');
 $title    = (string) ($title ?? '');
 $subtitle = (string) ($subtitle ?? '');
 $actions  = (string) ($actions ?? '');
+$reqPath  = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+if ($actions === '' && str_starts_with($reqPath, '/admin/settings/')) {
+    $actions = '<a class="btn btn-outline-secondary btn-sm app-form-cta" href="/admin/settings">'
+        . '<i class="fa-solid fa-arrow-left me-1"></i>Volver a ajustes</a>';
+}
 ?>
-<div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-4 app-page-head">
-    <div class="app-page-head-text">
-        <h2 class="h4 fw-bold mb-1">
-            <?php if ($icon !== ''): ?><i class="fa-solid <?= View::escape($icon) ?> me-2 text-primary"></i><?php endif; ?><?= View::escape($title) ?>
-        </h2>
-        <?php if ($subtitle !== ''): ?>
-            <p class="text-muted small mb-0"><?= $subtitle ?></p>
+<div class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-4 app-page-head">
+    <div class="app-page-head-text d-flex align-items-start gap-3">
+        <?php if ($icon !== ''): ?>
+            <span class="gf-page-head-icon" aria-hidden="true">
+                <i class="fa-solid <?= View::escape($icon) ?>"></i>
+            </span>
         <?php endif; ?>
+        <div>
+            <h2 class="h4 fw-bold mb-1 gf-page-head-title"><?= View::escape($title) ?></h2>
+            <?php if ($subtitle !== ''): ?>
+                <p class="text-muted small mb-0"><?= $subtitle ?></p>
+            <?php endif; ?>
+        </div>
     </div>
     <?php if ($actions !== ''): ?>
         <div class="app-head-actions"><?= $actions ?></div>

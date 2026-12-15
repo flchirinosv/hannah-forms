@@ -436,12 +436,12 @@ class AdminController
 
         $primary = $color === '' ? null : Contrast::normalizeHex($color);
 
-        $ok = AppSettings::set(\App\Core\Brand::NAME, $name === '' ? null : $name);
-        $ok = AppSettings::set(\App\Core\Brand::COLOR, $primary) && $ok;
-        $ok = AppSettings::set(\App\Core\Brand::COLOR_GRAD_START, $values['instance_color_grad_start']) && $ok;
-        $ok = AppSettings::set(\App\Core\Brand::COLOR_GRAD_END, $values['instance_color_grad_end']) && $ok;
-        $ok = AppSettings::set(\App\Core\Brand::COLOR_BG, $values['instance_color_bg']) && $ok;
-        $ok = AppSettings::set(\App\Core\Brand::COLOR_TEXT, $values['instance_color_text']) && $ok;
+        $ok = AppSettings::set(\App\Core\Brand::key(\App\Core\Brand::NAME), $name === '' ? null : $name);
+        $ok = AppSettings::set(\App\Core\Brand::key(\App\Core\Brand::COLOR), $primary) && $ok;
+        $ok = AppSettings::set(\App\Core\Brand::key(\App\Core\Brand::COLOR_GRAD_START), $values['instance_color_grad_start']) && $ok;
+        $ok = AppSettings::set(\App\Core\Brand::key(\App\Core\Brand::COLOR_GRAD_END), $values['instance_color_grad_end']) && $ok;
+        $ok = AppSettings::set(\App\Core\Brand::key(\App\Core\Brand::COLOR_BG), $values['instance_color_bg']) && $ok;
+        $ok = AppSettings::set(\App\Core\Brand::key(\App\Core\Brand::COLOR_TEXT), $values['instance_color_text']) && $ok;
 
         if (!$ok) {
             Session::flash('error', 'No se pudo guardar la marca. ¿Falta ejecutar las migraciones?');
@@ -1928,8 +1928,33 @@ class AdminController
         $event = trim(Request::query('event', ''));
         $q = trim(Request::query('q', ''));
         $page = max(1, (int) Request::query('page', '1'));
+        $perPage = 19;
 
-        $logs = SecurityLog::recent($event, $page, 50, $q);
+        $logs = SecurityLog::recent($event, $page, $perPage, $q);
+
+        if (Request::query('format', '') === 'json') {
+            $items = [];
+            foreach ($logs['items'] as $row) {
+                $ev = (string) ($row['event'] ?? '');
+                $items[] = [
+                    'created_at' => View::datetime((string) ($row['created_at'] ?? '')),
+                    'event'      => $ev,
+                    'tone'       => self::securityEventTone($ev),
+                    'detail'     => (string) ($row['detail'] ?? ''),
+                    'ip'         => (string) ($row['ip'] ?? '—'),
+                    'user_name'  => $row['user_name'] !== null ? (string) $row['user_name'] : '—',
+                ];
+            }
+            Response::json([
+                'ok'       => true,
+                'items'    => $items,
+                'page'     => (int) $logs['page'],
+                'pages'    => (int) $logs['pages'],
+                'total'    => (int) $logs['total'],
+                'has_more' => (int) $logs['page'] < (int) $logs['pages'],
+            ]);
+            return;
+        }
 
         View::render('admin/security_log', [
             'logs'    => $logs,
@@ -1938,6 +1963,26 @@ class AdminController
             'events'  => SecurityLog::knownEvents(),
             'csrf'    => Csrf::token(),
         ]);
+    }
+
+    /** Clasifica el tono visual de un evento del log de seguridad. */
+    public static function securityEventTone(string $event): string
+    {
+        $e = strtolower($event);
+        if (str_contains($e, 'fail') || str_contains($e, 'delete') || str_contains($e, 'denied')
+            || str_contains($e, 'invalid') || str_contains($e, 'revoked') || str_contains($e, 'blocked')
+            || str_starts_with($e, 'rate_limit.')) {
+            return 'danger';
+        }
+        if (str_contains($e, 'login_ok') || str_contains($e, 'register') || str_contains($e, 'publish')
+            || str_contains($e, 'approve') || str_contains($e, 'done')) {
+            return 'success';
+        }
+        if (str_contains($e, 'logout') || str_contains($e, 'close') || str_contains($e, 'return')
+            || str_contains($e, 'reset')) {
+            return 'warning';
+        }
+        return 'info';
     }
 
     // ------------------------------------------------------------------

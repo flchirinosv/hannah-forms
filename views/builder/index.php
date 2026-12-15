@@ -84,7 +84,32 @@ $fieldTypes = [
             </div>
         </div>
 
+        <!-- Barra lateral flotante estilo Formularios de Google (escritorio) -->
+        <div class="col-auto d-none d-lg-block">
+            <aside class="gf-builder-rail" aria-label="Acciones rápidas del editor">
+                <button type="button" class="gf-rail-action is-primary" data-gf-rail="add-question" title="Agregar pregunta">
+                    <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="gf-rail-action" data-gf-rail="add-section" title="Agregar sección">
+                    <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="gf-rail-action" data-gf-rail="add-page" title="Agregar salto de página">
+                    <i class="fa-solid fa-file-lines" aria-hidden="true"></i>
+                </button>
+                <div class="gf-rail-divider" aria-hidden="true"></div>
+                <button type="button" class="gf-rail-action" data-gf-rail="preview" title="Vista previa">
+                    <i class="fa-solid fa-eye" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="gf-rail-action" data-gf-rail="settings" title="Configuración">
+                    <i class="fa-solid fa-gear" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="gf-rail-action" data-gf-rail="save" title="Guardar formulario">
+                    <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+                </button>
+            </aside>
         </div>
+
+    </div>
 </div>
 
 <!-- F2: el engranaje de cada tarjeta abre este modal centrado, igual que el de

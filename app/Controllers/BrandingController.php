@@ -49,7 +49,7 @@ class BrandingController
         // Cacheable pero revalidable: `no-cache` fuerza revalidación y el
         // cache-busting de la URL (?v=size) garantiza la imagen fresca al
         // reemplazarla, sin `no-store` (que impediría cualquier caché).
-        header('Cache-Control: public, max-age=86400');
+        header('Cache-Control: private, no-cache');
 
         while (ob_get_level() > 0) {
             ob_end_clean();
