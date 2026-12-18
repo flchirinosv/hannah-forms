@@ -19,7 +19,8 @@ if ($currentUser !== null) {
         $userInitials = 'U';
     }
 }
-$templateList = is_array($templates ?? null) ? array_slice($templates, 0, 3) : [];
+$allTemplates = is_array($templates ?? null) ? $templates : [];
+$tplCount = count($allTemplates) > 0 ? count($allTemplates) : 6;
 ?>
 <header class="gf-navbar sticky-top" id="inicio">
     <div class="container-xl gf-navbar-inner">
@@ -29,9 +30,9 @@ $templateList = is_array($templates ?? null) ? array_slice($templates, 0, 3) : [
         </a>
 
         <nav class="gf-nav-links d-none d-lg-flex" aria-label="Navegación principal">
-            <a href="#creacion" class="gf-nav-link">Creación</a>
-            <a href="#personalizacion" class="gf-nav-link">Personalización</a>
-            <a href="#analisis" class="gf-nav-link">Análisis</a>
+            <a href="#capacidades" class="gf-nav-link">Capacidades</a>
+            <a href="#flujo" class="gf-nav-link">Cómo funciona</a>
+            <a href="#plantillas" class="gf-nav-link">Plantillas</a>
             <a href="#seguridad" class="gf-nav-link">Seguridad</a>
             <a href="#faqs" class="gf-nav-link">Preguntas frecuentes</a>
         </nav>
@@ -94,7 +95,7 @@ $templateList = is_array($templates ?? null) ? array_slice($templates, 0, 3) : [
                 <?php if ($regOpen): ?>
                     <a href="/register" class="btn gf-btn-outline d-none d-sm-inline-flex">Crear cuenta</a>
                 <?php else: ?>
-                    <a href="#creacion" class="btn gf-btn-outline d-none d-sm-inline-flex">Explorar funciones</a>
+                    <a href="#capacidades" class="btn gf-btn-outline d-none d-sm-inline-flex">Explorar</a>
                 <?php endif; ?>
                 <a href="/login" class="btn gf-btn-primary">Acceder</a>
             <?php endif; ?>
@@ -103,518 +104,428 @@ $templateList = is_array($templates ?? null) ? array_slice($templates, 0, 3) : [
 </header>
 
 <main>
-    <!-- Hero asimétrico (2 columnas) -->
-    <section class="gf-hero">
+    <!-- Hero editorial con retícula sutil y consola interactiva -->
+    <section class="vf-hero-editorial">
         <div class="container-xl">
             <div class="row align-items-center g-5">
-                <div class="col-lg-5">
-                    <div class="gf-hero-eyebrow">
-                        <span class="gf-product-badge" aria-hidden="true">
-                            <i class="fa-solid fa-list-check"></i>
-                        </span>
-                        <span class="gf-eyebrow-text"><?= View::escape($appName) ?></span>
+                <div class="col-lg-6">
+                    <div class="vf-eyebrow-pill">
+                        <span class="vf-live-dot" aria-hidden="true"></span>
+                        <span>Plataforma self-hosted · Control total de tus datos</span>
                     </div>
 
-                    <h1 class="gf-hero-title">
-                        Formularios en línea para obtener estadísticas rápidamente
+                    <h1 class="vf-hero-h1">
+                        Diseña formularios inteligentes y decide con <span class="vf-hero-accent">datos reales</span>
                     </h1>
 
-                    <p class="gf-hero-subtitle">
-                        Crea y comparte formularios, encuestas y cuestionarios fácilmente desde tu propia instancia, y analiza las respuestas en tiempo real.
+                    <p class="vf-hero-lead">
+                        Crea encuestas, registros y cuestionarios en tu propia infraestructura con lógica condicional, padrones con códigos personales, flujo de aprobación y analítica en tiempo real.
                     </p>
 
                     <div class="gf-hero-ctas">
                         <?php if ($currentUser !== null): ?>
-                            <a href="/dashboard" class="btn gf-btn-primary gf-btn-lg">Ir a mis formularios</a>
-                            <a href="#personalizacion" class="btn gf-btn-outline gf-btn-lg">Explorar funciones</a>
+                            <a href="/dashboard" class="btn gf-btn-primary gf-btn-lg">
+                                <i class="fa-solid fa-table-cells-large"></i> Ir a mis formularios
+                            </a>
+                            <a href="#capacidades" class="btn gf-btn-outline gf-btn-lg">Ver capacidades</a>
                         <?php else: ?>
-                            <a href="/login" class="btn gf-btn-primary gf-btn-lg">Acceder</a>
+                            <a href="/login" class="btn gf-btn-primary gf-btn-lg">
+                                <i class="fa-solid fa-right-to-bracket"></i> Acceder
+                            </a>
                             <?php if ($regOpen): ?>
                                 <a href="/register" class="btn gf-btn-outline gf-btn-lg">Crear una cuenta</a>
                             <?php else: ?>
-                                <a href="#personalizacion" class="btn gf-btn-outline gf-btn-lg">Ver cómo funciona</a>
+                                <a href="#capacidades" class="btn gf-btn-outline gf-btn-lg">Explorar plataforma</a>
                             <?php endif; ?>
                         <?php endif; ?>
                     </div>
+
+                    <div class="vf-hero-trust">
+                        <span><i class="fa-solid fa-check"></i> Sin servicios externos obligatorios</span>
+                        <span><i class="fa-solid fa-check"></i> Exportación CSV / JSON y QR</span>
+                        <span><i class="fa-solid fa-check"></i> Marca propia por cuenta</span>
+                    </div>
                 </div>
 
-                <div class="col-lg-7">
-                    <!-- Maqueta en capas del producto (HTML/CSS puro) -->
-                    <div class="gf-hero-stage" aria-hidden="true">
-                        <div class="gf-stage-backdrop"></div>
-
-                        <!-- Tarjeta principal del formulario -->
-                        <div class="gf-mock-card gf-mock-form-main">
-                            <div class="gf-mock-accent-bar"></div>
-                            <div class="gf-mock-body">
-                                <div class="gf-mock-form-title">Tu opinión importa</div>
-                                <div class="gf-mock-form-desc">Ayúdanos a mejorar el servicio en menos de 2 minutos.</div>
-
-                                <div class="gf-mock-question">
-                                    <div class="gf-mock-q-label">¿Cómo calificarías tu experiencia general?</div>
-                                    <div class="gf-mock-stars">
-                                        <i class="fa-solid fa-star is-filled"></i>
-                                        <i class="fa-solid fa-star is-filled"></i>
-                                        <i class="fa-solid fa-star is-filled"></i>
-                                        <i class="fa-solid fa-star is-filled"></i>
-                                        <i class="fa-regular fa-star"></i>
-                                    </div>
-                                </div>
-
-                                <div class="gf-mock-question">
-                                    <div class="gf-mock-q-label">¿Recomendarías este servicio?</div>
-                                    <div class="gf-mock-radio-list">
-                                        <div class="gf-mock-radio is-checked"><span class="gf-dot"></span> Sí, definitivamente</div>
-                                        <div class="gf-mock-radio"><span class="gf-dot"></span> Probablemente</div>
-                                    </div>
-                                </div>
+                <div class="col-lg-6">
+                    <!-- Ventana interactiva del sistema (3 vistas reales conmutables) -->
+                    <div class="vf-console-shell" data-vf-hero-demo>
+                        <div class="vf-console-chrome">
+                            <div class="vf-chrome-dots" aria-hidden="true">
+                                <span></span><span></span><span></span>
+                            </div>
+                            <div class="vf-console-tabs" role="tablist" aria-label="Vista previa interactiva">
+                                <button type="button" class="vf-ctab is-active" role="tab" aria-selected="true" data-vf-demo-tab="builder">
+                                    <i class="fa-solid fa-pen-nib"></i> Constructor
+                                </button>
+                                <button type="button" class="vf-ctab" role="tab" aria-selected="false" data-vf-demo-tab="roster">
+                                    <i class="fa-solid fa-id-card"></i> Padrón
+                                </button>
+                                <button type="button" class="vf-ctab" role="tab" aria-selected="false" data-vf-demo-tab="analytics">
+                                    <i class="fa-solid fa-chart-pie"></i> Analítica
+                                </button>
                             </div>
                         </div>
 
-                        <!-- Popover flotante de tema/color -->
-                        <div class="gf-mock-card gf-mock-theme-pop">
-                            <div class="gf-mock-pop-title">
-                                <i class="fa-solid fa-palette"></i> Tema
-                            </div>
-                            <div class="gf-swatch-row">
-                                <span class="gf-swatch gf-sw-purple is-active"></span>
-                                <span class="gf-swatch gf-sw-blue"></span>
-                                <span class="gf-swatch gf-sw-green"></span>
-                                <span class="gf-swatch gf-sw-amber"></span>
-                                <span class="gf-swatch gf-sw-red"></span>
-                            </div>
-                        </div>
+                        <div class="vf-console-body">
+                            <!-- Vista 1: Constructor -->
+                            <div class="vf-demo-pane is-active" data-vf-demo-pane="builder">
+                                <div class="vf-demo-form-head">
+                                    <div>
+                                        <div class="vf-demo-title">Encuesta de satisfacción</div>
+                                        <div class="vf-demo-sub">Autoguardado en borrador · Vista previa sin persistencia</div>
+                                    </div>
+                                    <span class="vf-demo-status-pill"><i class="fa-solid fa-cloud-check"></i> Borrador listo</span>
+                                </div>
 
-                        <!-- Tarjeta flotante de analítica (dona + barras) -->
-                        <div class="gf-mock-card gf-mock-analytics-pop">
-                            <div class="gf-mock-pop-head">
-                                <span>Análisis</span>
-                                <span class="gf-mock-pill-green">En vivo</span>
-                            </div>
-                            <div class="gf-mock-chart-row">
-                                <div class="gf-donut"></div>
-                                <div class="gf-donut-legend">
-                                    <div><span class="gf-leg-dot gf-sw-green"></span> 50%</div>
-                                    <div><span class="gf-leg-dot gf-sw-purple"></span> 25%</div>
-                                    <div><span class="gf-leg-dot gf-sw-amber"></span> 25%</div>
+                                <div class="vf-demo-q-card is-focused">
+                                    <div class="d-flex align-items-center justify-content-between mb-2">
+                                        <span class="vf-demo-q-label">¿Cómo evalúas la atención recibida?</span>
+                                        <span class="vf-demo-type-tag">Estrellas</span>
+                                    </div>
+                                    <div class="vf-demo-stars" data-vf-demo-stars role="group" aria-label="Calificación interactiva">
+                                        <button type="button" class="vf-star-pick is-on" data-star="1" aria-label="1 estrella"><i class="fa-solid fa-star"></i></button>
+                                        <button type="button" class="vf-star-pick is-on" data-star="2" aria-label="2 estrellas"><i class="fa-solid fa-star"></i></button>
+                                        <button type="button" class="vf-star-pick is-on" data-star="3" aria-label="3 estrellas"><i class="fa-solid fa-star"></i></button>
+                                        <button type="button" class="vf-star-pick is-on" data-star="4" aria-label="4 estrellas"><i class="fa-solid fa-star"></i></button>
+                                        <button type="button" class="vf-star-pick" data-star="5" aria-label="5 estrellas"><i class="fa-solid fa-star"></i></button>
+                                        <span class="vf-star-readout" data-vf-star-readout>4 / 5</span>
+                                    </div>
+                                </div>
+
+                                <div class="vf-demo-q-card">
+                                    <div class="d-flex align-items-center justify-content-between mb-2">
+                                        <span class="vf-demo-q-label">Sección condicional: Sugerencias</span>
+                                        <span class="vf-demo-logic-tag"><i class="fa-solid fa-code-branch"></i> Si calificación ≤ 3</span>
+                                    </div>
+                                    <div class="vf-demo-input-mock">Cuéntanos qué podemos mejorar…</div>
                                 </div>
                             </div>
-                            <div class="gf-mini-bars">
-                                <span class="gf-bar gf-bar-1"></span>
-                                <span class="gf-bar gf-bar-2"></span>
-                                <span class="gf-bar gf-bar-3"></span>
-                                <span class="gf-bar gf-bar-4"></span>
-                                <span class="gf-bar gf-bar-5"></span>
+
+                            <!-- Vista 2: Padrón / Acceso -->
+                            <div class="vf-demo-pane" data-vf-demo-pane="roster" hidden>
+                                <div class="vf-demo-form-head">
+                                    <div>
+                                        <div class="vf-demo-title">Control de acceso y padrón</div>
+                                        <div class="vf-demo-sub">4 modos: Público · Email · Allowlist · Roster</div>
+                                    </div>
+                                    <span class="vf-demo-status-pill"><i class="fa-solid fa-key"></i> Códigos 16 chars</span>
+                                </div>
+
+                                <div class="vf-demo-roster-list">
+                                    <div class="vf-roster-item">
+                                        <span class="vf-roster-av">MP</span>
+                                        <div class="flex-grow-1">
+                                            <div class="vf-roster-name">María Pérez</div>
+                                            <div class="vf-roster-meta">V-20458912 · Código personal asignado</div>
+                                        </div>
+                                        <span class="gf-mock-pill-green">Respondió</span>
+                                    </div>
+                                    <div class="vf-roster-item">
+                                        <span class="vf-roster-av">JR</span>
+                                        <div class="flex-grow-1">
+                                            <div class="vf-roster-name">José Rodríguez</div>
+                                            <div class="vf-roster-meta">V-18934102 · Invitación enviada</div>
+                                        </div>
+                                        <span class="gf-mock-pill-blue">Pendiente</span>
+                                    </div>
+                                    <div class="vf-roster-item">
+                                        <span class="vf-roster-av">AL</span>
+                                        <div class="flex-grow-1">
+                                            <div class="vf-roster-name">Ana López</div>
+                                            <div class="vf-roster-meta">V-25104330 · Recordatorio listo</div>
+                                        </div>
+                                        <span class="gf-mock-pill-blue">Invitada</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Vista 3: Analítica -->
+                            <div class="vf-demo-pane" data-vf-demo-pane="analytics" hidden>
+                                <div class="vf-demo-form-head">
+                                    <div>
+                                        <div class="vf-demo-title">Resumen de respuestas</div>
+                                        <div class="vf-demo-sub">Gráficos en vivo · Exportación CSV / JSON · Webhooks</div>
+                                    </div>
+                                    <span class="gf-mock-pill-green"><i class="fa-solid fa-circle-check"></i> Publicado</span>
+                                </div>
+
+                                <div class="vf-demo-analytics-grid">
+                                    <div class="vf-demo-kpi">
+                                        <strong>92%</strong>
+                                        <span>Satisfacción</span>
+                                    </div>
+                                    <div class="vf-demo-kpi">
+                                        <strong>+68</strong>
+                                        <span>NPS neto</span>
+                                    </div>
+                                    <div class="vf-demo-kpi">
+                                        <strong>CSV · JSON</strong>
+                                        <span>Descarga directa</span>
+                                    </div>
+                                </div>
+
+                                <div class="vf-demo-bars">
+                                    <div class="vf-demo-bar-row"><span>Excelente</span><div><i style="width: 82%"></i></div><strong>82%</strong></div>
+                                    <div class="vf-demo-bar-row"><span>Bueno</span><div><i style="width: 14%"></i></div><strong>14%</strong></div>
+                                    <div class="vf-demo-bar-row"><span>Regular</span><div><i style="width: 4%"></i></div><strong>4%</strong></div>
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
+
+            <!-- Franja de métricas reales del sistema -->
+            <div class="vf-metrics-bar">
+                <div class="vf-metric-item">
+                    <span class="vf-metric-num">19</span>
+                    <span class="vf-metric-label">Tipos de pregunta + secciones y saltos de página</span>
+                </div>
+                <div class="vf-metric-item">
+                    <span class="vf-metric-num">4</span>
+                    <span class="vf-metric-label">Modos de acceso: público, email, allowlist y padrón</span>
+                </div>
+                <div class="vf-metric-item">
+                    <span class="vf-metric-num"><?= $tplCount ?></span>
+                    <span class="vf-metric-label">Plantillas listas para crear encuestas en segundos</span>
+                </div>
+                <div class="vf-metric-item">
+                    <span class="vf-metric-num">5</span>
+                    <span class="vf-metric-label">Estados de flujo con revisión previa a la publicación</span>
+                </div>
+            </div>
         </div>
     </section>
 
-    <!-- Subnavegación flotante en píldora -->
-    <div class="gf-subnav-wrap">
-        <nav class="gf-subnav-pill" aria-label="Secciones de la página" data-gf-subnav>
-            <a href="#creacion" class="gf-subnav-link is-active">Creación</a>
-            <a href="#personalizacion" class="gf-subnav-link">Personalización</a>
-            <a href="#analisis" class="gf-subnav-link">Análisis</a>
-            <a href="#seguridad" class="gf-subnav-link">Seguridad</a>
-            <a href="#faqs" class="gf-subnav-link">Preguntas frecuentes</a>
-        </nav>
-    </div>
-
-    <!-- Sección 1: Creación -->
-    <section class="gf-section" id="creacion">
+    <!-- Bento Grid de capacidades reales -->
+    <section class="vf-section" id="capacidades">
         <div class="container-xl">
-            <div class="row align-items-center g-5">
-                <div class="col-lg-6">
-                    <div class="gf-visual-canvas gf-canvas-lavender" aria-hidden="true">
-                        <div class="gf-builder-mock">
-                            <div class="gf-mock-card gf-builder-card">
-                                <div class="gf-mock-accent-bar"></div>
-                                <div class="gf-mock-body">
-                                    <div class="gf-mock-form-title">Satisfacción del cliente</div>
-                                    <div class="gf-mock-radio-list mt-3">
-                                        <div class="gf-mock-radio is-checked"><span class="gf-dot"></span> Muy satisfecho</div>
-                                        <div class="gf-mock-radio"><span class="gf-dot"></span> Satisfecho</div>
-                                        <div class="gf-mock-radio"><span class="gf-dot"></span> Neutral</div>
-                                    </div>
-                                </div>
-                            </div>
+            <div class="vf-section-head">
+                <span class="vf-section-kicker">Capacidades reales</span>
+                <h2 class="vf-section-h2">Todo el ciclo de vida de tus formularios en un solo lugar</h2>
+                <p class="vf-section-sub">
+                    Cada herramienta está pensada para equipos que necesitan control operativo, privacidad y resultados accionables.
+                </p>
+            </div>
 
-                            <!-- Menú desplegable de tipos de pregunta -->
-                            <div class="gf-mock-card gf-type-menu">
-                                <div class="gf-type-item"><i class="fa-solid fa-minus"></i> Respuesta corta</div>
-                                <div class="gf-type-item"><i class="fa-solid fa-align-left"></i> Párrafo</div>
-                                <div class="gf-type-item is-selected"><i class="fa-regular fa-circle-dot"></i> Opción múltiple</div>
-                                <div class="gf-type-item"><i class="fa-regular fa-square-check"></i> Casillas</div>
-                                <div class="gf-type-item"><i class="fa-solid fa-caret-down"></i> Desplegable</div>
-                                <div class="gf-type-item"><i class="fa-solid fa-cloud-arrow-up"></i> Subida de archivos</div>
-                                <div class="gf-type-item"><i class="fa-solid fa-sliders"></i> Escala lineal / NPS</div>
-                            </div>
-
-                            <!-- Barra lateral flotante -->
-                            <div class="gf-mock-card gf-float-rail">
-                                <span class="gf-rail-btn is-primary"><i class="fa-solid fa-plus"></i></span>
-                                <span class="gf-rail-btn"><i class="fa-solid fa-layer-group"></i></span>
-                                <span class="gf-rail-btn"><i class="fa-solid fa-file-lines"></i></span>
-                                <span class="gf-rail-btn"><i class="fa-solid fa-eye"></i></span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="col-lg-6">
-                    <h2 class="gf-section-title">Crea formularios fáciles de usar de manera sencilla</h2>
-                    <p class="gf-section-lead">
-                        Construye encuestas y cuestionarios arrastrando y soltando preguntas, secciones y saltos de página. El constructor guarda tu borrador automáticamente para que pruebes el resultado en vista previa antes de publicar.
+            <div class="vf-bento-grid">
+                <!-- Bento 1 (ancho 2): Constructor -->
+                <article class="vf-bento-card vf-bento-span-2">
+                    <div class="vf-bento-icon"><i class="fa-solid fa-layer-group"></i></div>
+                    <h3 class="vf-bento-title">Constructor visual con borrador automático</h3>
+                    <p class="vf-bento-desc">
+                        Arrastra y ordena preguntas, agrupa en secciones y divide encuestas largas en pasos. Tus cambios se guardan en borrador sin afectar lo publicado, y puedes probar el formulario completo en vista previa real sin registrar envíos falsos.
                     </p>
-                    <ul class="gf-feature-checks">
-                        <li><i class="fa-solid fa-check"></i> Más de una docena de tipos de campo, escalas y adjuntos seguros</li>
-                        <li><i class="fa-solid fa-check"></i> Autoguardado en borrador y vista previa real sin alterar respuestas</li>
-                        <li><i class="fa-solid fa-check"></i> Validaciones, campos obligatorios y modo cuestionario con puntaje</li>
-                    </ul>
-                </div>
+                    <div class="vf-bento-tags">
+                        <span>Texto y párrafo</span>
+                        <span>Opción única y casillas</span>
+                        <span>Matriz Likert</span>
+                        <span>NPS 0–10</span>
+                        <span>Estrellas y escala</span>
+                        <span>Ranking</span>
+                        <span>Subida de archivos</span>
+                    </div>
+                </article>
+
+                <!-- Bento 2: Padrón / Roster -->
+                <article class="vf-bento-card vf-bento-accent-soft">
+                    <div class="vf-bento-icon"><i class="fa-solid fa-users-viewfinder"></i></div>
+                    <h3 class="vf-bento-title">Padrón de participantes (Roster)</h3>
+                    <p class="vf-bento-desc">
+                        Importa listados con vista previa y atributos personalizados, genera códigos únicos de 16 caracteres, envía invitaciones y recordatorios por correo y evita respuestas duplicadas.
+                    </p>
+                </article>
+
+                <!-- Bento 3: Flujo de revisión -->
+                <article class="vf-bento-card">
+                    <div class="vf-bento-icon"><i class="fa-solid fa-clipboard-check"></i></div>
+                    <h3 class="vf-bento-title">Revisión antes de publicar</h3>
+                    <p class="vf-bento-desc">
+                        Activa la política de revisión institucional: los formularios pasan por la bandeja de aprobadores con historial completo. Aprobar deja el formulario listo, y el dueño decide cuándo sale al público.
+                    </p>
+                    <div class="vf-pipeline-chips" aria-label="Estados del formulario">
+                        <span>Borrador</span>
+                        <i class="fa-solid fa-arrow-right"></i>
+                        <span>Revisión</span>
+                        <i class="fa-solid fa-arrow-right"></i>
+                        <span>Aprobado</span>
+                        <i class="fa-solid fa-arrow-right"></i>
+                        <span class="is-final">Publicado</span>
+                    </div>
+                </article>
+
+                <!-- Bento 4: Lógica, Quiz y Cupos -->
+                <article class="vf-bento-card">
+                    <div class="vf-bento-icon"><i class="fa-solid fa-code-branch"></i></div>
+                    <h3 class="vf-bento-title">Lógica condicional, quiz y cupos</h3>
+                    <p class="vf-bento-desc">
+                        Muestra u oculta preguntas, secciones y páginas según respuestas previas (validado en cliente y servidor). Activa evaluación con puntaje, orden aleatorio, avance automático, calendario de apertura/cierre y límite de respuestas.
+                    </p>
+                </article>
+
+                <!-- Bento 5: Analítica y Webhooks -->
+                <article class="vf-bento-card">
+                    <div class="vf-bento-icon"><i class="fa-solid fa-chart-column"></i></div>
+                    <h3 class="vf-bento-title">Analítica, exportación y webhooks</h3>
+                    <p class="vf-bento-desc">
+                        Visualiza gráficos automáticos por pregunta, inspecciona cada envío con adjuntos autenticados, descarga en CSV o JSON, genera códigos QR SVG e integra tus sistemas con webhooks firmados mediante HMAC-SHA256.
+                    </p>
+                </article>
             </div>
         </div>
     </section>
 
-    <!-- Sección 2: Personalización (Pestañas verticales interactivas) -->
-    <section class="gf-section gf-section-alt" id="personalizacion">
+    <!-- Flujo en 3 pasos -->
+    <section class="vf-section vf-section-tint" id="flujo">
         <div class="container-xl">
-            <div class="gf-section-header text-center">
-                <h2 class="gf-section-title">Personaliza los formularios según tus necesidades</h2>
-                <p class="gf-section-lead mx-auto">
-                    Adapta la estructura, la lógica y la apariencia de cada formulario para que encaje con tu equipo y tu marca.
-                </p>
-            </div>
-
-            <div class="row align-items-center g-5" data-gf-tabs="personalizacion">
-                <div class="col-lg-6">
-                    <div class="gf-tab-stage">
-                        <!-- Panel 1: Plantillas -->
-                        <div class="gf-tab-panel is-active" data-gf-panel="tpl" aria-hidden="false">
-                            <div class="gf-visual-canvas gf-canvas-blue">
-                                <div class="gf-tpl-stack">
-                                    <?php
-                                    $tplFallbacks = [
-                                        ['title' => 'Encuesta de satisfacción', 'icon' => 'fa-face-smile', 'tone' => 'purple'],
-                                        ['title' => 'Control de asistencia', 'icon' => 'fa-clipboard-check', 'tone' => 'blue'],
-                                        ['title' => 'Inscripción a evento', 'icon' => 'fa-calendar-check', 'tone' => 'green'],
-                                    ];
-                                    for ($i = 0; $i < 3; $i++):
-                                        $tplTitle = isset($templateList[$i]['title']) && is_string($templateList[$i]['title'])
-                                            ? $templateList[$i]['title']
-                                            : $tplFallbacks[$i]['title'];
-                                        $tplIcon = $tplFallbacks[$i]['icon'];
-                                        $tplTone = $tplFallbacks[$i]['tone'];
-                                    ?>
-                                        <div class="gf-mock-card gf-tpl-card gf-tpl-<?= View::escape($tplTone) ?>">
-                                            <div class="gf-tpl-badge"><i class="fa-solid <?= View::escape($tplIcon) ?>"></i></div>
-                                            <div>
-                                                <div class="gf-tpl-title"><?= View::escape($tplTitle) ?></div>
-                                                <div class="gf-tpl-lines"><span></span><span></span></div>
-                                            </div>
-                                        </div>
-                                    <?php endfor; ?>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Panel 2: Lógica condicional -->
-                        <div class="gf-tab-panel" data-gf-panel="logic" hidden>
-                            <div class="gf-visual-canvas gf-canvas-lavender">
-                                <div class="gf-mock-card gf-logic-card">
-                                    <div class="gf-mock-accent-bar"></div>
-                                    <div class="gf-mock-body">
-                                        <div class="gf-logic-chip"><i class="fa-solid fa-code-branch"></i> Lógica condicional</div>
-                                        <div class="gf-mock-q-label mt-2">¿Asistirás de forma presencial?</div>
-                                        <div class="gf-logic-row">
-                                            <span><i class="fa-regular fa-circle-dot text-primary"></i> Sí</span>
-                                            <span class="gf-logic-target">Ir a Sección 2: Logística <i class="fa-solid fa-chevron-down"></i></span>
-                                        </div>
-                                        <div class="gf-logic-row">
-                                            <span><i class="fa-regular fa-circle"></i> No</span>
-                                            <span class="gf-logic-target">Ir a Envío final <i class="fa-solid fa-chevron-down"></i></span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Panel 3: Marca -->
-                        <div class="gf-tab-panel" data-gf-panel="brand" hidden>
-                            <div class="gf-visual-canvas gf-canvas-peach">
-                                <div class="gf-mock-card gf-brand-mock">
-                                    <div class="gf-brand-banner">
-                                        <span class="gf-brand-banner-title"><?= View::escape($appName) ?></span>
-                                        <span class="gf-brand-banner-sub">Encuesta institucional</span>
-                                    </div>
-                                    <div class="gf-mock-body">
-                                        <div class="gf-mock-pop-title">Color y fondo de marca</div>
-                                        <div class="gf-swatch-row mt-2">
-                                            <span class="gf-swatch gf-sw-blue is-active"></span>
-                                            <span class="gf-swatch gf-sw-purple"></span>
-                                            <span class="gf-swatch gf-sw-green"></span>
-                                            <span class="gf-swatch gf-sw-amber"></span>
-                                            <span class="gf-swatch gf-sw-red"></span>
-                                        </div>
-                                        <div class="gf-tpl-lines mt-3"><span></span><span></span></div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Panel 4: Responsivo / Embed -->
-                        <div class="gf-tab-panel" data-gf-panel="mobile" hidden>
-                            <div class="gf-visual-canvas gf-canvas-mint">
-                                <div class="gf-devices-mock">
-                                    <div class="gf-mock-card gf-device-desktop">
-                                        <div class="gf-mock-accent-bar"></div>
-                                        <div class="gf-mock-body">
-                                            <div class="gf-mock-q-label">Formulario web / iframe</div>
-                                            <div class="gf-tpl-lines mt-2"><span></span><span></span></div>
-                                            <div class="gf-mock-submit-pill mt-3">Enviar</div>
-                                        </div>
-                                    </div>
-                                    <div class="gf-mock-card gf-device-phone">
-                                        <div class="gf-phone-notch"></div>
-                                        <div class="gf-mock-accent-bar"></div>
-                                        <div class="gf-mock-body">
-                                            <div class="gf-tpl-lines"><span></span><span></span></div>
-                                            <div class="gf-mock-submit-pill mt-3">Enviar</div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="col-lg-6">
-                    <div class="gf-vtabs" role="tablist" aria-label="Opciones de personalización">
-                        <button type="button" class="gf-vtab is-active" role="tab" aria-selected="true" data-gf-tab="tpl">
-                            <span class="gf-vtab-bar" aria-hidden="true"></span>
-                            <span class="gf-vtab-content">
-                                <span class="gf-vtab-title">Elige entre plantillas prediseñadas</span>
-                                <span class="gf-vtab-desc">Arranca en segundos con plantillas listas para encuestas de satisfacción, control de asistencia, inscripción a eventos o cuestionarios de evaluación.</span>
-                            </span>
-                        </button>
-
-                        <button type="button" class="gf-vtab" role="tab" aria-selected="false" data-gf-tab="logic">
-                            <span class="gf-vtab-bar" aria-hidden="true"></span>
-                            <span class="gf-vtab-content">
-                                <span class="gf-vtab-title">Crea flujos condicionales y cuestionarios</span>
-                                <span class="gf-vtab-desc">Muestra u oculta preguntas, secciones y páginas enteras según respuestas anteriores, con validación sincronizada en servidor y cliente.</span>
-                            </span>
-                        </button>
-
-                        <button type="button" class="gf-vtab" role="tab" aria-selected="false" data-gf-tab="brand">
-                            <span class="gf-vtab-bar" aria-hidden="true"></span>
-                            <span class="gf-vtab-content">
-                                <span class="gf-vtab-title">Refleja la identidad de tu marca</span>
-                                <span class="gf-vtab-desc">Personaliza logo, favicon, colores primarios, degradados y fondos tanto a nivel de instancia como en cada formulario individual.</span>
-                            </span>
-                        </button>
-
-                        <button type="button" class="gf-vtab" role="tab" aria-selected="false" data-gf-tab="mobile">
-                            <span class="gf-vtab-bar" aria-hidden="true"></span>
-                            <span class="gf-vtab-content">
-                                <span class="gf-vtab-title">Responde desde cualquier dispositivo</span>
-                                <span class="gf-vtab-desc">Comparte por enlace directo, código QR SVG o incrustado en tu sitio web mediante iframe, adaptado a escritorio y móvil.</span>
-                            </span>
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- Sección 3: Análisis y colaboración -->
-    <section class="gf-section" id="analisis">
-        <div class="container-xl">
-            <div class="gf-section-header text-center">
-                <h2 class="gf-section-title">Mejora la toma de decisiones con estadísticas basadas en datos</h2>
-                <p class="gf-section-lead mx-auto">
-                    Revisa gráficos automáticos al instante, exporta tus datos y coordina revisiones antes de publicar.
-                </p>
-            </div>
-
-            <div class="row align-items-center g-5" data-gf-tabs="analisis">
-                <div class="col-lg-5 order-2 order-lg-1">
-                    <div class="gf-vtabs" role="tablist" aria-label="Funciones de análisis">
-                        <button type="button" class="gf-vtab is-active" role="tab" aria-selected="true" data-gf-tab="charts">
-                            <span class="gf-vtab-bar" aria-hidden="true"></span>
-                            <span class="gf-vtab-content">
-                                <span class="gf-vtab-title">Visualiza las respuestas en tiempo real</span>
-                                <span class="gf-vtab-desc">Consulta totales, promedios, distribuciones por opción y evolución diaria con gráficos claros apenas llegan los envíos.</span>
-                            </span>
-                        </button>
-
-                        <button type="button" class="gf-vtab" role="tab" aria-selected="false" data-gf-tab="export">
-                            <span class="gf-vtab-bar" aria-hidden="true"></span>
-                            <span class="gf-vtab-content">
-                                <span class="gf-vtab-title">Exporta datos o integra con webhooks</span>
-                                <span class="gf-vtab-desc">Descarga resultados en CSV o JSON con un clic, recibe alertas por correo y conecta webhooks automáticos con tus sistemas internos.</span>
-                            </span>
-                        </button>
-
-                        <button type="button" class="gf-vtab" role="tab" aria-selected="false" data-gf-tab="team">
-                            <span class="gf-vtab-bar" aria-hidden="true"></span>
-                            <span class="gf-vtab-content">
-                                <span class="gf-vtab-title">Gestiona participantes y aprobaciones en equipo</span>
-                                <span class="gf-vtab-desc">Importa padrones de participantes con códigos personales, envía invitaciones y recordatorios, y aprueba formularios desde la bandeja de revisión.</span>
-                            </span>
-                        </button>
-                    </div>
-                </div>
-
-                <div class="col-lg-7 order-1 order-lg-2">
-                    <div class="gf-tab-stage">
-                        <!-- Panel 1: Gráficos -->
-                        <div class="gf-tab-panel is-active" data-gf-panel="charts" aria-hidden="false">
-                            <div class="gf-visual-canvas gf-canvas-blue">
-                                <div class="gf-mock-card gf-resp-card">
-                                    <div class="gf-resp-header">
-                                        <div>
-                                            <div class="gf-resp-count">234 respuestas</div>
-                                            <div class="gf-resp-sub">Actualización automática</div>
-                                        </div>
-                                        <span class="gf-mock-pill-green"><i class="fa-solid fa-circle-check"></i> Aceptando respuestas</span>
-                                    </div>
-                                    <div class="gf-resp-charts">
-                                        <div class="gf-donut gf-donut-lg"></div>
-                                        <div class="gf-bar-group">
-                                            <div class="gf-hbar"><span>Excelente</span><div><i style="width: 78%"></i></div></div>
-                                            <div class="gf-hbar"><span>Muy bueno</span><div><i style="width: 54%"></i></div></div>
-                                            <div class="gf-hbar"><span>Bueno</span><div><i style="width: 28%"></i></div></div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Panel 2: Exportación y Webhooks -->
-                        <div class="gf-tab-panel" data-gf-panel="export" hidden>
-                            <div class="gf-visual-canvas gf-canvas-mint">
-                                <div class="gf-mock-card gf-export-card">
-                                    <div class="gf-mock-pop-head">
-                                        <span>Exportación e integraciones</span>
-                                        <span class="gf-mock-pill-blue">Activo</span>
-                                    </div>
-                                    <div class="gf-export-pills">
-                                        <span class="gf-export-chip"><i class="fa-solid fa-file-csv"></i> Exportar CSV</span>
-                                        <span class="gf-export-chip"><i class="fa-solid fa-file-code"></i> Exportar JSON</span>
-                                        <span class="gf-export-chip"><i class="fa-solid fa-qrcode"></i> Código QR</span>
-                                    </div>
-                                    <div class="gf-webhook-row">
-                                        <i class="fa-solid fa-plug text-primary"></i>
-                                        <span>Webhook POST · Firma HMAC-SHA256</span>
-                                        <span class="gf-mock-pill-green">200 OK</span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Panel 3: Participantes y revisión -->
-                        <div class="gf-tab-panel" data-gf-panel="team" hidden>
-                            <div class="gf-visual-canvas gf-canvas-lavender">
-                                <div class="gf-mock-card gf-share-card">
-                                    <div class="gf-mock-q-label">Acceso y revisión del formulario</div>
-                                    <div class="gf-share-row">
-                                        <span class="gf-avatar gf-av-blue">AR</span>
-                                        <div class="gf-share-info">
-                                            <div>Equipo de revisión</div>
-                                            <small>Permiso: forms.review · Aprobado</small>
-                                        </div>
-                                        <span class="gf-mock-pill-green">Listo</span>
-                                    </div>
-                                    <div class="gf-share-row">
-                                        <span class="gf-avatar gf-av-purple">PD</span>
-                                        <div class="gf-share-info">
-                                            <div>Padrón de participantes</div>
-                                            <small>Códigos personales + recordatorios</small>
-                                        </div>
-                                        <span class="gf-mock-pill-blue">Roster</span>
-                                    </div>
-                                    <div class="gf-share-footer">
-                                        <span class="gf-mini-outline-btn"><i class="fa-solid fa-link"></i> Copiar enlace</span>
-                                        <span class="gf-mock-submit-pill">Publicar</span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- Sección 4: Seguridad, cumplimiento y privacidad -->
-    <section class="gf-section gf-section-alt" id="seguridad">
-        <div class="container-xl">
-            <div class="gf-section-header text-center">
-                <h2 class="gf-section-title">Seguridad, control y privacidad por diseño</h2>
-                <p class="gf-section-lead mx-auto">
-                    Diseñado para operar en tu propia infraestructura con controles granulares sobre quién crea, aprueba, responde y consulta los datos.
+            <div class="vf-section-head text-center mx-auto">
+                <span class="vf-section-kicker">Flujo de trabajo</span>
+                <h2 class="vf-section-h2">De la idea a los resultados en tres pasos</h2>
+                <p class="vf-section-sub mx-auto">
+                    Un proceso claro desde el diseño hasta el análisis, sin depender de herramientas externas.
                 </p>
             </div>
 
             <div class="row g-4">
                 <div class="col-md-4">
-                    <article class="gf-sec-card">
-                        <div class="gf-sec-visual gf-canvas-lavender" aria-hidden="true">
-                            <div class="gf-sec-icon-badge gf-badge-blue">
-                                <i class="fa-solid fa-shield-halved"></i>
-                            </div>
-                        </div>
-                        <h3 class="gf-sec-title">Seguridad de forma predeterminada</h3>
-                        <p class="gf-sec-desc">
-                            Protección CSRF, cabeceras CSP estrictas, honeypot, Cloudflare Turnstile y límites de tasa configurables para frenar envíos automatizados.
+                    <div class="vf-step-card">
+                        <span class="vf-step-num">01</span>
+                        <h3 class="vf-step-title">Diseña y valida</h3>
+                        <p class="vf-step-desc">
+                            Parte de una plantilla o desde cero, define validaciones, lógica condicional y revisa cómo se comporta en vista previa real antes de guardar.
                         </p>
-                    </article>
+                    </div>
                 </div>
-
                 <div class="col-md-4">
-                    <article class="gf-sec-card">
-                        <div class="gf-sec-visual gf-canvas-blue" aria-hidden="true">
-                            <div class="gf-sec-icon-badge gf-badge-indigo">
-                                <i class="fa-solid fa-user-shield"></i>
-                            </div>
-                        </div>
-                        <h3 class="gf-sec-title">Roles, permisos y máscara PII</h3>
-                        <p class="gf-sec-desc">
-                            Matriz RBAC con roles, grupos y permisos directos, registro de auditoría y enmascaramiento automático de datos personales para quienes no tienen permiso.
+                    <div class="vf-step-card">
+                        <span class="vf-step-num">02</span>
+                        <h3 class="vf-step-title">Controla el acceso y comparte</h3>
+                        <p class="vf-step-desc">
+                            Elige si es público, por correo, lista permitida o padrón con códigos; difúndelo con enlace directo, código QR, iframe embebido o invitaciones por email.
                         </p>
-                    </article>
+                    </div>
                 </div>
-
                 <div class="col-md-4">
-                    <article class="gf-sec-card">
-                        <div class="gf-sec-visual gf-canvas-peach" aria-hidden="true">
-                            <div class="gf-sec-icon-badge gf-badge-amber">
-                                <i class="fa-solid fa-key"></i>
-                            </div>
-                        </div>
-                        <h3 class="gf-sec-title">Acceso controlado a cada encuesta</h3>
-                        <p class="gf-sec-desc">
-                            Elige entre enlace público, verificación por correo, lista permitida o padrón con códigos personales únicos y archivos adjuntos fuera del directorio público.
+                    <div class="vf-step-card">
+                        <span class="vf-step-num">03</span>
+                        <h3 class="vf-step-title">Analiza y actúa</h3>
+                        <p class="vf-step-desc">
+                            Consulta estadísticas en tiempo real, filtra por atributos del padrón, exporta en CSV/JSON o dispara notificaciones y webhooks al instante.
                         </p>
-                    </article>
+                    </div>
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- Sección 5: Preguntas frecuentes (acordeón minimalista con Expandir todo) -->
-    <section class="gf-section" id="faqs">
+    <!-- Catálogo real de plantillas -->
+    <section class="vf-section" id="plantillas">
+        <div class="container-xl">
+            <div class="vf-section-head d-flex flex-wrap align-items-end justify-content-between gap-3">
+                <div>
+                    <span class="vf-section-kicker">Plantillas incluidas</span>
+                    <h2 class="vf-section-h2 mb-2">Arranca en segundos con estructuras listas</h2>
+                    <p class="vf-section-sub mb-0">
+                        Plantillas instaladas directamente en tu instancia y editables por completo en el constructor.
+                    </p>
+                </div>
+                <a href="<?= $currentUser !== null ? '/dashboard' : '/login' ?>" class="btn gf-btn-outline">
+                    <?= $currentUser !== null ? 'Usar una plantilla' : 'Acceder para usarlas' ?> <i class="fa-solid fa-arrow-right ms-1"></i>
+                </a>
+            </div>
+
+            <div class="row g-3">
+                <?php
+                $tplIcons = [
+                    'encuesta-satisfaccion' => 'fa-face-smile',
+                    'control-asistencia'    => 'fa-clipboard-user',
+                    'evento-inscripcion'    => 'fa-calendar-check',
+                    'feedback-curso'        => 'fa-graduation-cap',
+                    'quiz-conocimiento'     => 'fa-circle-question',
+                    'sondeo-rapido'         => 'fa-bolt',
+                ];
+                foreach ($allTemplates as $tpl):
+                    $tKey  = (string) ($tpl['key'] ?? '');
+                    $tName = (string) ($tpl['name'] ?? 'Plantilla');
+                    $tDesc = (string) ($tpl['description'] ?? '');
+                    $tQ    = (int) ($tpl['questions'] ?? 0);
+                    $tSec  = (int) ($tpl['sections'] ?? 0);
+                    $tIcon = $tplIcons[$tKey] ?? 'fa-file-lines';
+                ?>
+                <div class="col-md-6 col-lg-4">
+                    <div class="vf-tpl-showcase-card">
+                        <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+                            <span class="vf-tpl-showcase-icon"><i class="fa-solid <?= View::escape($tIcon) ?>"></i></span>
+                            <span class="vf-tpl-meta-pill">
+                                <?= $tQ ?> pregunta<?= $tQ === 1 ? '' : 's' ?><?php if ($tSec > 0): ?> · <?= $tSec ?> secc.<?php endif; ?>
+                            </span>
+                        </div>
+                        <h3 class="vf-tpl-showcase-title"><?= View::escape($tName) ?></h3>
+                        <p class="vf-tpl-showcase-desc"><?= View::escape($tDesc !== '' ? $tDesc : 'Estructura lista para adaptar a tu equipo.') ?></p>
+                    </div>
+                </div>
+                <?php endforeach; ?>
+            </div>
+        </div>
+    </section>
+
+    <!-- Bloque de Seguridad y Gobernanza (tarjeta oscura de alto contraste) -->
+    <section class="vf-section pt-2" id="seguridad">
+        <div class="container-xl">
+            <div class="vf-security-panel">
+                <div class="row align-items-center g-4 mb-4">
+                    <div class="col-lg-7">
+                        <span class="vf-sec-kicker">Seguridad y gobernanza</span>
+                        <h2 class="vf-sec-h2">Protección integrada desde la base de datos hasta el navegador</h2>
+                    </div>
+                    <div class="col-lg-5">
+                        <p class="vf-sec-lead mb-0">
+                            Pensado para entornos institucionales donde cada permiso, archivo adjunto y dato personal cuenta.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-md-6 col-lg-3">
+                        <div class="vf-sec-tile">
+                            <i class="fa-solid fa-users-gear"></i>
+                            <h3>RBAC granular</h3>
+                            <p>Roles del sistema y personalizados, grupos de roles y permisos directos sumables.</p>
+                        </div>
+                    </div>
+                    <div class="col-md-6 col-lg-3">
+                        <div class="vf-sec-tile">
+                            <i class="fa-solid fa-eye-slash"></i>
+                            <h3>Máscara PII automática</h3>
+                            <p>Oculta datos personales, IP y user-agent a quienes no tengan el permiso <code>responses.pii</code>.</p>
+                        </div>
+                    </div>
+                    <div class="col-md-6 col-lg-3">
+                        <div class="vf-sec-tile">
+                            <i class="fa-solid fa-shield-halved"></i>
+                            <h3>Defensa anti-abuso</h3>
+                            <p>Tokens CSRF, CSP estricta sin scripts inline, honeypot, Cloudflare Turnstile y rate limits.</p>
+                        </div>
+                    </div>
+                    <div class="col-md-6 col-lg-3">
+                        <div class="vf-sec-tile">
+                            <i class="fa-solid fa-file-shield"></i>
+                            <h3>Auditoría y privacidad</h3>
+                            <p>Log de eventos de seguridad, adjuntos fuera de <code>public/</code> y secretos cifrados con <code>APP_KEY</code>.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Preguntas frecuentes -->
+    <section class="vf-section" id="faqs">
         <div class="container-xl gf-faq-container">
-            <div class="gf-section-header text-center">
-                <h2 class="gf-section-title">¿Quieres saber más sobre <?= View::escape($appName) ?>?</h2>
-                <p class="gf-section-lead mx-auto">
-                    Respuestas rápidas sobre cómo compartir formularios, editarlos y gestionar sus respuestas.
-                </p>
+            <div class="vf-section-head text-center mx-auto mb-4">
+                <span class="vf-section-kicker">Preguntas frecuentes</span>
+                <h2 class="vf-section-h2">Resuelve tus dudas sobre <?= View::escape($appName) ?></h2>
             </div>
 
             <div class="gf-faq-toolbar">
@@ -626,48 +537,48 @@ $templateList = is_array($templates ?? null) ? array_slice($templates, 0, 3) : [
             <div class="gf-faq-list" data-gf-faq-list>
                 <div class="gf-faq-item">
                     <button type="button" class="gf-faq-trigger" aria-expanded="false" aria-controls="faq-1" id="faq-btn-1">
-                        <span>¿Cómo se pueden compartir los formularios?</span>
+                        <span>¿De qué formas puedo compartir y restringir un formulario?</span>
                         <i class="fa-solid fa-chevron-down gf-faq-chevron" aria-hidden="true"></i>
                     </button>
                     <div class="gf-faq-panel" id="faq-1" role="region" aria-labelledby="faq-btn-1" hidden>
                         <p>
-                            Cada formulario publicado genera un enlace público, un código QR en SVG y un código embebible para iframe. Si necesitas restringir el acceso, puedes activar verificación por correo, lista de correos permitidos o un padrón con códigos personales e invitaciones por email.
+                            Cada formulario publicado ofrece enlace directo, código QR en SVG, vista imprimible e iframe embebible. Puedes dejarlo público o restringirlo por verificación de correo, lista permitida (allowlist) o padrón de participantes con códigos personales e invitaciones por email.
                         </p>
                     </div>
                 </div>
 
                 <div class="gf-faq-item">
                     <button type="button" class="gf-faq-trigger" aria-expanded="false" aria-controls="faq-2" id="faq-btn-2">
-                        <span>¿Se pueden editar los formularios después de crearlos?</span>
+                        <span>¿Puedo editar un formulario sin perder cambios ni publicar a medias?</span>
                         <i class="fa-solid fa-chevron-down gf-faq-chevron" aria-hidden="true"></i>
                     </button>
                     <div class="gf-faq-panel" id="faq-2" role="region" aria-labelledby="faq-btn-2" hidden>
                         <p>
-                            Sí. El constructor guarda tus cambios en un borrador automático mientras editas, y puedes abrir una vista previa real sin afectar las respuestas. Al guardar los cambios definitivos, si tu instancia exige revisión previa, el formulario vuelve a borrador para enviarlo a aprobación antes de publicarse nuevamente.
+                            Sí. El constructor guarda un borrador automático mientras trabajas y permite abrir una vista previa real que valida el formulario sin guardar respuestas. Solo al pulsar «Guardar» se actualiza la estructura viva; si la revisión está activa, vuelve a borrador para su aprobación.
                         </p>
                     </div>
                 </div>
 
                 <div class="gf-faq-item">
                     <button type="button" class="gf-faq-trigger" aria-expanded="false" aria-controls="faq-3" id="faq-btn-3">
-                        <span>¿Cómo se analizan y exportan las respuestas recibidas?</span>
+                        <span>¿Cómo se analizan, protegen y exportan las respuestas?</span>
                         <i class="fa-solid fa-chevron-down gf-faq-chevron" aria-hidden="true"></i>
                     </button>
                     <div class="gf-faq-panel" id="faq-3" role="region" aria-labelledby="faq-btn-3" hidden>
                         <p>
-                            Desde el panel de cada formulario puedes ver gráficos agregados en tiempo real, inspeccionar respuestas individuales, descargar adjuntos de forma autenticada y exportar todo en formato CSV o JSON, además de enviar webhooks automáticamente.
+                            El panel incluye gráficos automáticos por pregunta, inspección individual, descarga autenticada de adjuntos, exportación en CSV y JSON, y envío automático de webhooks firmados con HMAC-SHA256. Los campos marcados como personales se enmascaran para usuarios sin permiso PII.
                         </p>
                     </div>
                 </div>
 
                 <div class="gf-faq-item">
                     <button type="button" class="gf-faq-trigger" aria-expanded="false" aria-controls="faq-4" id="faq-btn-4">
-                        <span>¿Quién puede acceder al panel y crear formularios?</span>
+                        <span>¿Cada cuenta puede personalizar su propia marca y colores?</span>
                         <i class="fa-solid fa-chevron-down gf-faq-chevron" aria-hidden="true"></i>
                     </button>
                     <div class="gf-faq-panel" id="faq-4" role="region" aria-labelledby="faq-btn-4" hidden>
                         <p>
-                            El acceso al panel requiere cuenta autenticada. Los administradores gestionan usuarios, roles (administrador, editor, aprobador o usuario) y permisos granulares desde el panel de administración, controlando quién puede crear, revisar, publicar o ver datos personales.
+                            Sí. Desde «Mi marca y colores» cada usuario puede definir su nombre visible, color de acento, logo y favicon de forma independiente para su cuenta, y además cada formulario puede personalizar su propio tema visual.
                         </p>
                     </div>
                 </div>
@@ -675,23 +586,27 @@ $templateList = is_array($templates ?? null) ? array_slice($templates, 0, 3) : [
         </div>
     </section>
 
-    <!-- Banda final de conversión (CTA) -->
-    <section class="gf-cta-band">
-        <div class="container-xl text-center">
-            <div class="gf-cta-icon">
-                <?= View::brandLogo('gf-cta-logo') ?>
-            </div>
-            <h2 class="gf-cta-title">Obtén estadísticas rápidamente con <?= View::escape($appName) ?></h2>
-            <p class="gf-cta-sub">Inicia sesión para crear, administrar y analizar tus formularios.</p>
-            <div class="gf-cta-actions">
-                <?php if ($currentUser !== null): ?>
-                    <a href="/dashboard" class="btn gf-btn-primary gf-btn-lg">Ir a mis formularios</a>
-                <?php else: ?>
-                    <a href="/login" class="btn gf-btn-primary gf-btn-lg">Acceder</a>
-                    <?php if ($regOpen): ?>
-                        <a href="/register" class="btn gf-btn-outline gf-btn-lg">Crear cuenta</a>
+    <!-- Tarjeta final de cierre (CTA) -->
+    <section class="vf-cta-wrap">
+        <div class="container-xl">
+            <div class="vf-cta-card">
+                <div class="vf-cta-logo-wrap">
+                    <?= View::brandLogo('gf-cta-logo') ?>
+                </div>
+                <h2 class="vf-cta-h2">Empieza a crear y analizar formularios con <?= View::escape($appName) ?></h2>
+                <p class="vf-cta-p">
+                    Accede a tu espacio de trabajo para diseñar formularios, gestionar participantes y revisar resultados en tiempo real.
+                </p>
+                <div class="gf-cta-actions">
+                    <?php if ($currentUser !== null): ?>
+                        <a href="/dashboard" class="btn gf-btn-primary gf-btn-lg">Ir a mis formularios</a>
+                    <?php else: ?>
+                        <a href="/login" class="btn gf-btn-primary gf-btn-lg">Acceder</a>
+                        <?php if ($regOpen): ?>
+                            <a href="/register" class="btn gf-btn-outline gf-btn-lg">Crear cuenta</a>
+                        <?php endif; ?>
                     <?php endif; ?>
-                <?php endif; ?>
+                </div>
             </div>
         </div>
     </section>
@@ -702,15 +617,15 @@ $templateList = is_array($templates ?? null) ? array_slice($templates, 0, 3) : [
         <div class="gf-footer-brand">
             <span class="gf-footer-name"><?= View::escape($appName) ?></span>
             <span class="gf-footer-sep">·</span>
-            <span>Formularios self-hosted</span>
+            <span>Plataforma self-hosted de formularios</span>
         </div>
         <div class="gf-footer-links">
-            <a href="#creacion">Creación</a>
-            <a href="#personalizacion">Personalización</a>
-            <a href="#analisis">Análisis</a>
+            <a href="#capacidades">Capacidades</a>
+            <a href="#flujo">Cómo funciona</a>
+            <a href="#plantillas">Plantillas</a>
             <a href="#seguridad">Seguridad</a>
             <a href="#faqs">Preguntas frecuentes</a>
-            <a href="/login">Acceder</a>
+            <a href="<?= $currentUser !== null ? '/dashboard' : '/login' ?>"><?= $currentUser !== null ? 'Mis formularios' : 'Acceder' ?></a>
         </div>
     </div>
 </footer>

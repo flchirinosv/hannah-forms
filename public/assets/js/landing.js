@@ -105,4 +105,44 @@
             observer.observe(sec);
         });
     }
+
+    // 4. Consola interactiva del Hero (Constructor / Padrón / Analítica + estrellas)
+    document.querySelectorAll('[data-vf-hero-demo]').forEach(function (demo) {
+        var demoTabs = demo.querySelectorAll('[data-vf-demo-tab]');
+        var demoPanes = demo.querySelectorAll('[data-vf-demo-pane]');
+
+        demoTabs.forEach(function (tab) {
+            tab.addEventListener('click', function () {
+                var target = tab.getAttribute('data-vf-demo-tab');
+                demoTabs.forEach(function (btn) {
+                    var active = btn === tab;
+                    btn.classList.toggle('is-active', active);
+                    btn.setAttribute('aria-selected', active ? 'true' : 'false');
+                });
+                demoPanes.forEach(function (pane) {
+                    var match = pane.getAttribute('data-vf-demo-pane') === target;
+                    pane.classList.toggle('is-active', match);
+                    pane.hidden = !match;
+                });
+            });
+        });
+
+        var starWrap = demo.querySelector('[data-vf-demo-stars]');
+        var starReadout = demo.querySelector('[data-vf-star-readout]');
+        if (starWrap) {
+            var starBtns = starWrap.querySelectorAll('[data-star]');
+            starBtns.forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var val = parseInt(btn.getAttribute('data-star') || '4', 10);
+                    starBtns.forEach(function (s) {
+                        var n = parseInt(s.getAttribute('data-star') || '0', 10);
+                        s.classList.toggle('is-on', n <= val);
+                    });
+                    if (starReadout) {
+                        starReadout.textContent = val + ' / 5';
+                    }
+                });
+            });
+        }
+    });
 })();
