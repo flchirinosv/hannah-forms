@@ -80,7 +80,7 @@ $totalPerms = max(1, count($permissions));
                                    maxlength="255" placeholder="Para qué existe este rol">
                         </div>
                         <div class="col-md-3 d-grid">
-                            <button type="submit" class="btn btn-primary app-btn-primary">
+                            <button type="submit" class="btn btn-primary app-btn-primary app-btn-mobile-icon">
                                 <i class="fa-solid fa-plus me-1"></i>Crear rol
                             </button>
                         </div>

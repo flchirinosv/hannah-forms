@@ -323,10 +323,13 @@ class TimezoneTest
 
     private static function crearFormulario(): int
     {
+        $owner = self::db()->fetch('SELECT id FROM users ORDER BY id ASC LIMIT 1');
+        $userId = $owner !== null ? (int) $owner['id'] : 1;
         $slug = 'tz-test-' . bin2hex(random_bytes(6));
         self::db()->execute(
-            'INSERT INTO forms (user_id, title, slug, status, settings) VALUES (1, :title, :slug, :status, :settings)',
+            'INSERT INTO forms (user_id, title, slug, status, settings) VALUES (:user_id, :title, :slug, :status, :settings)',
             [
+                'user_id'  => $userId,
                 'title'    => 'TZ test',
                 'slug'     => $slug,
                 'status'   => 'published',

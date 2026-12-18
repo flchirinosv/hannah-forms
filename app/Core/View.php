@@ -357,4 +357,28 @@ class View
         $css = Brand::themeCss();
         return $css === '' ? '' : '<style>' . $css . '</style>';
     }
+
+    /** Logo de la marca del usuario propietario del formulario (con fallback). */
+    public static function brandLogoFor(?int $userId, string $wrapClass = 'app-logo'): string
+    {
+        return Brand::withUser($userId, static fn (): string => self::brandLogo($wrapClass));
+    }
+
+    /** Nombre de la marca del usuario propietario del formulario (con fallback). */
+    public static function brandNameFor(?int $userId): string
+    {
+        return Brand::withUser($userId, static fn (): string => Brand::name());
+    }
+
+    /** Favicon de la marca del usuario propietario del formulario (con fallback). */
+    public static function faviconFor(?int $userId): string
+    {
+        return Brand::withUser($userId, static fn (): string => self::favicon());
+    }
+
+    /** Tokens CSS de la marca del usuario propietario del formulario (con fallback). */
+    public static function brandStyleFor(?int $userId): string
+    {
+        return Brand::withUser($userId, static fn (): string => self::brandStyle());
+    }
 }

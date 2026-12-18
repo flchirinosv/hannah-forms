@@ -665,6 +665,29 @@ final class FormSettings
     }
 
     /**
+     * Emite únicamente la tipografía elegida para el formulario (`@font-face` +
+     * `--vf-font`), ignorando cualquier color o degradado antiguo guardado en
+     * `forms.settings`: los colores y el logo se heredan siempre de la marca de
+     * la cuenta propietaria (`Brand`).
+     *
+     * @param array<string, mixed> $settings settings normalizados
+     */
+    public static function fontCss(array $settings): string
+    {
+        $theme = $settings['theme'] ?? [];
+        $font = isset($theme['font']) ? (string) $theme['font'] : '';
+        if ($font === '' || !array_key_exists($font, self::fonts())) {
+            return '';
+        }
+
+        $file = self::fonts()[$font];
+        return '@font-face{font-family:' . $font . ';'
+            . 'src:url(/assets/fonts/' . $file . ') format("woff2");'
+            . 'font-weight:400 700;font-display:swap;}'
+            . ':root{--vf-font:' . htmlspecialchars($font) . ';}';
+    }
+
+    /**
      * Devuelve un color de tema en `#rrggbb`, o `null` si no es un hex válido.
      *
      * Es la puerta de SALIDA de `themeCss()`: el valor acaba en un `<style>` del

@@ -313,146 +313,148 @@ $fieldTypes = [
     </div>
 </div>
 
-<?php // Ayuda del modal de configuración. Antes de los tooltips cada ajuste traía su
-      // texto gris debajo, y con doce ajustes el modal era una columna de párrafos
-      // en la que los controles quedaban separados de su etiqueta. Ahora el texto
-      // viaja en `data-bs-title` y lo muestra Bootstrap al pasar por encima (o al
-      // enfocar, o al tocar, que es como se ve en un móvil: el trigger lo pone
-      // `app.js`). El HTML va escapado con ENT_QUOTES y el tooltip se pinta con
-      // `data-bs-html="true"`, así que `<code>` y `<strong>` siguen siendo
-      // negritas y monoespaciada.
-      //
-      // Lo que NO se esconde aquí es el ESTADO: `stFontNote`, `stAdvanceHint`
-      // y `stAccessHint` los escribe la aplicación al vuelo y
-      // depends de ellos para saber si el ajuste sirve. Regla: la explicación se
-      // esconde, el estado no.
-      //
-      // OJO: esta nota no puede escribir literalmente el cierre de PHP (el signo
-      // de interrogación seguido de «mayor que») dentro del comentario: cerraría
-      // el bloque y la closure de abajo se imprimiría como texto en el HTML en
-      // vez de definirse.
+<?php
 $helpButton = static fn(string $html, string $label = 'Qué hace este ajuste'): string => \App\Core\View::help($html, $label);
+$ownerId = isset($form['user_id']) && (int) $form['user_id'] > 0 ? (int) $form['user_id'] : null;
+$brandName = View::brandNameFor($ownerId);
+$brandColor = \App\Core\Brand::withUser($ownerId, static fn (): string => \App\Core\Brand::color());
 ?>
 
 <div class="modal fade" id="formSettingsModal" tabindex="-1" aria-hidden="true" aria-labelledby="formSettingsTitle">
     <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
-        <div class="modal-content border-0">
-            <div class="modal-header app-navbar text-white border-0 py-2">
+        <div class="modal-content border-0 gf-settings-modal">
+            <div class="modal-header app-navbar text-white border-0 py-3 px-4">
                 <div class="d-flex align-items-center gap-2 text-white flex-grow-1 min-w-0">
                     <span class="app-logo-sm"><i class="fa-solid fa-gear"></i></span>
-                    <span class="fw-semibold text-truncate" id="formSettingsTitle">Configuración del formulario</span>
+                    <div class="min-w-0">
+                        <div class="fw-semibold text-truncate" id="formSettingsTitle">Configuración del formulario</div>
+                        <div class="gf-modal-subtitle">Estos ajustes se guardan junto con la estructura. El acceso, fechas y cupo están en la ficha del formulario.</div>
+                    </div>
                 </div>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body p-4">
-                <div class="alert alert-light border small mb-4" role="note">
-                    <p class="mb-0"><strong>Todo es opcional.</strong> Los ajustes vienen apagados y se guardan con la estructura. Si algo tiene un <span class="app-help-inline"><i class="fa-solid fa-circle-question" aria-hidden="true"></i> <strong>?</strong></span>, su explicación está ahí: pásale por encima, o tócalo si estás en el móvil.</p>
-                    <p class="mb-0 mt-1">Aquí van los que cambian el <strong>relleno</strong>: tema, quiz, orden de las preguntas, avance automático, embed y anti-spam. Los que cambian <em>quién responde y cuándo</em> (acceso, fechas, cupo, avisos, webhook, mensaje final e idioma) están en la ficha del formulario.</p>
-                </div>
+                <section class="gf-modal-section mb-4" aria-label="Apariencia">
+                    <div class="gf-modal-section-head">
+                        <i class="fa-solid fa-palette" aria-hidden="true"></i>
+                        <span>Apariencia</span>
+                    </div>
 
-                <h6 class="fw-bold text-uppercase small text-muted app-settings-group-title"><i class="fa-solid fa-palette me-1"></i>Tema</h6>
-                <div class="row g-3 mb-2">
-                    <div class="col-sm-6">
-                        <label for="stPrimary" class="form-label small fw-semibold">Color principal<?= $helpButton('Botón de enviar, barra de progreso y enlaces.') ?></label>
-                        <input type="color" class="form-control form-control-color w-100" id="stPrimary" value="#0d6efd">
-                    </div>
-                    <div class="col-sm-6">
-                        <label for="stBackground" class="form-label small fw-semibold">Color de fondo<?= $helpButton('El fondo de la página del formulario.') ?></label>
-                        <input type="color" class="form-control form-control-color w-100" id="stBackground" value="#f6f6f6">
-                    </div>
-                    <div class="col-sm-6">
-                        <label for="stGradStart" class="form-label small fw-semibold">Degradado: inicio<?= $helpButton('El primer color de la franja, la barra de progreso y el botón de enviar. Si lo dejas igual que el principal, el degradado arranca en tu color.') ?></label>
-                        <input type="color" class="form-control form-control-color w-100" id="stGradStart" value="#0d6efd">
-                    </div>
-                    <div class="col-sm-6">
-                        <label for="stGradEnd" class="form-label small fw-semibold">Degradado: fin<?= $helpButton('El segundo color del degradado.') ?></label>
-                        <input type="color" class="form-control form-control-color w-100" id="stGradEnd" value="#8b5cf6">
-                    </div>
-                    <div class="col-sm-6">
-                        <label for="stText" class="form-label small fw-semibold">Color del texto sobre el degradado<?= $helpButton('El texto y el botón que van encima del degradado. Con el automático encendido se elige solo (blanco sobre fondos oscuros, oscuro sobre claros).') ?></label>
-                        <div class="d-flex align-items-center gap-2">
-                            <input type="color" class="form-control form-control-color" id="stText" value="#ffffff">
-                            <div class="form-check form-switch mb-0">
-                                <input class="form-check-input" type="checkbox" id="stTextAuto">
-                                <label class="form-check-label small" for="stTextAuto">Automático</label>
+                    <div class="gf-brand-inherit-card mb-3">
+                        <div class="gf-brand-inherit-main">
+                            <span class="gf-brand-inherit-logo-wrap"><?= View::brandLogoFor($ownerId, 'gf-brand-inherit-logo') ?></span>
+                            <div class="min-w-0">
+                                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                    <span class="gf-brand-inherit-name"><?= View::escape($brandName) ?></span>
+                                    <span class="gf-brand-swatch-pill">
+                                        <span class="gf-brand-swatch-dot" aria-hidden="true"></span>
+                                        <span><?= View::escape($brandColor) ?></span>
+                                    </span>
+                                    <span class="gf-brand-sample-btn" aria-hidden="true">Enviar</span>
+                                </div>
+                                <p class="gf-brand-inherit-desc mb-0">
+                                    Este formulario hereda automáticamente el color principal, el fondo claro y el logo configurados en tu cuenta.
+                                </p>
                             </div>
                         </div>
+                        <a href="/account/brand" class="gf-brand-config-link text-decoration-none">
+                            <span>Configurar marca</span>
+                            <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                        </a>
                     </div>
-                    <div class="col-sm-6">
-                        <label for="stFont" class="form-label small fw-semibold">Fuente<?= $helpButton('Se sirve desde esta misma instalación, sin llamar a ningún servicio externo: elige una del catálogo y se descargará de aquí. «Predeterminada» usa la tipografía del panel.') ?></label>
+
+                    <div class="gf-font-picker-row">
+                        <div class="gf-font-picker-head">
+                            <label for="stFont" class="form-label small fw-semibold mb-0">Fuente del formulario</label>
+                            <span class="form-text m-0" id="stFontNote" role="status"></span>
+                        </div>
                         <select class="form-select form-select-sm" id="stFont">
                             <option value="">Predeterminada</option>
                             <?php foreach (FormSettings::fonts() as $familia => $archivo): ?>
                             <option value="<?= View::escape($familia) ?>"><?= View::escape($familia) ?></option>
                             <?php endforeach; ?>
                         </select>
-                        <p class="form-text mb-0" id="stFontNote" role="status"></p>
+                        <div class="gf-font-picker-note mt-1">Se sirve localmente desde esta instalación, sin servicios externos.</div>
                     </div>
-                </div>
-                <div class="border rounded p-3 mb-4 bg-light">
-                    <p class="small fw-semibold mb-2"><i class="fa-solid fa-eye me-1"></i>Así se verá <span class="text-muted fw-normal">(solo los colores; la tipografía se aplica al formulario publicado)</span></p>
-                    <div class="d-flex flex-wrap align-items-center gap-3" id="stThemePreview">
-                        <span class="d-inline-flex align-items-center justify-content-center" id="stThemePreviewBg" style="width:44px;height:44px;border-radius:10px;border:1px solid #dee2e6" title="Color de fondo de la página"><i class="fa-solid fa-image" aria-hidden="true"></i></span>
-                        <button type="button" class="btn btn-sm" id="stThemePreviewBtn" disabled>Enviar</button>
-                        <span class="small fw-semibold" id="stThemePreviewTitle">Título del formulario</span>
-                        <span class="small flex-grow-1" style="min-width:120px;max-width:220px;height:6px;border-radius:3px;background:#dee2e6"><span id="stThemePreviewBar" style="display:block;height:100%;width:60%;border-radius:3px"></span></span>
-                    </div>
-                </div>
+                </section>
 
-                <h6 class="fw-bold text-uppercase small text-muted app-settings-group-title"><i class="fa-solid fa-toggle-on me-1"></i>Comportamiento</h6>
-                <div class="row g-3">
-                    <div class="col-sm-6">
-                        <div class="form-check form-switch">
-                            <input class="form-check-input" type="checkbox" id="stQuizEnabled">
-                            <label class="form-check-label small fw-semibold" for="stQuizEnabled">Modo quiz<?= $helpButton('Muestra la respuesta correcta y lleva la cuenta de aciertos al final.') ?></label>
-                        </div>
+                <section class="gf-modal-section" aria-label="Comportamiento">
+                    <div class="gf-modal-section-head">
+                        <i class="fa-solid fa-sliders" aria-hidden="true"></i>
+                        <span>Comportamiento</span>
                     </div>
-                    <div class="col-sm-6">
-                        <div class="form-check form-switch">
-                            <input class="form-check-input" type="checkbox" id="stRandQuestions">
-                            <label class="form-check-label small fw-semibold" for="stRandQuestions">Aleatorizar preguntas<?= $helpButton('Cada persona ve las preguntas en un orden distinto.') ?></label>
-                        </div>
+
+                    <div class="gf-modal-subhead">Experiencia y evaluación</div>
+                    <div class="gf-setting-tiles-grid mb-3">
+                        <label class="gf-setting-tile" for="stQuizEnabled">
+                            <span class="gf-setting-tile-copy">
+                                <span class="gf-setting-tile-title">Modo quiz</span>
+                                <span class="gf-setting-tile-desc">Muestra respuestas correctas y puntuación al finalizar.</span>
+                            </span>
+                            <span class="form-check form-switch m-0">
+                                <input class="form-check-input" type="checkbox" id="stQuizEnabled">
+                            </span>
+                        </label>
+
+                        <label class="gf-setting-tile" for="stRandQuestions">
+                            <span class="gf-setting-tile-copy">
+                                <span class="gf-setting-tile-title">Aleatorizar preguntas</span>
+                                <span class="gf-setting-tile-desc">Cada persona ve las preguntas en un orden distinto.</span>
+                            </span>
+                            <span class="form-check form-switch m-0">
+                                <input class="form-check-input" type="checkbox" id="stRandQuestions">
+                            </span>
+                        </label>
+
+                        <label class="gf-setting-tile" for="stAdvanceAuto">
+                            <span class="gf-setting-tile-copy">
+                                <span class="gf-setting-tile-title">Avanzar solo al responder</span>
+                                <span class="gf-setting-tile-desc">Pasa al siguiente paso al completar las obligatorias.</span>
+                                <span class="gf-setting-tile-hint" id="stAdvanceHint" role="status"></span>
+                            </span>
+                            <span class="form-check form-switch m-0">
+                                <input class="form-check-input" type="checkbox" id="stAdvanceAuto">
+                            </span>
+                        </label>
                     </div>
-                    <?php // F5 — mismo criterio que el avance automático: su texto
-                          // depende del interruptor, así que es estado y se queda
-                          // a la vista. ?>
-                    <div class="col-sm-6">
-                        <div class="form-check form-switch">
-                            <input class="form-check-input" type="checkbox" id="stAdvanceAuto">
-                            <label class="form-check-label small fw-semibold" for="stAdvanceAuto">Avanzar solo al responder</label>
-                            <p class="small text-muted mb-0 mt-1" id="stAdvanceHint" role="status"></p>
-                        </div>
+
+                    <div class="gf-modal-subhead">Distribución y seguridad</div>
+                    <div class="gf-setting-tiles-grid">
+                        <label class="gf-setting-tile" for="stEmbedEnabled">
+                            <span class="gf-setting-tile-copy">
+                                <span class="gf-setting-tile-title">Permitir embeber (iframe)</span>
+                                <span class="gf-setting-tile-desc">Habilita el código para incrustar el formulario en otra web.</span>
+                            </span>
+                            <span class="form-check form-switch m-0">
+                                <input class="form-check-input" type="checkbox" id="stEmbedEnabled">
+                            </span>
+                        </label>
+
+                        <label class="gf-setting-tile" for="stHoneypotEnabled">
+                            <span class="gf-setting-tile-copy">
+                                <span class="gf-setting-tile-title">Anti-spam (honeypot)</span>
+                                <span class="gf-setting-tile-desc">Trampa invisible que descarta envíos automáticos de bots.</span>
+                            </span>
+                            <span class="form-check form-switch m-0">
+                                <input class="form-check-input" type="checkbox" id="stHoneypotEnabled">
+                            </span>
+                        </label>
+
+                        <label class="gf-setting-tile" for="stAntiBotEnabled">
+                            <span class="gf-setting-tile-copy">
+                                <span class="gf-setting-tile-title">Verificación bot (Turnstile)<?= $helpButton('<strong>Actívalo solo si ya hay claves de Cloudflare en el servidor.</strong> Sin ellas el formulario deja de mostrarse a todo el mundo, no solo a los bots.') ?></span>
+                                <span class="gf-setting-tile-desc">Requiere claves de Cloudflare configuradas en el servidor.</span>
+                            </span>
+                            <span class="form-check form-switch m-0">
+                                <input class="form-check-input" type="checkbox" id="stAntiBotEnabled">
+                            </span>
+                        </label>
                     </div>
-                    <div class="col-sm-6">
-                        <div class="form-check form-switch">
-                            <input class="form-check-input" type="checkbox" id="stEmbedEnabled">
-                            <label class="form-check-label small fw-semibold" for="stEmbedEnabled">Permitir embeber (iframe)<?= $helpButton('Habilita el código para insertar el formulario dentro de otra web.') ?></label>
-                        </div>
-                    </div>
-                    <div class="col-sm-6">
-                        <div class="form-check form-switch">
-                            <input class="form-check-input" type="checkbox" id="stHoneypotEnabled">
-                            <label class="form-check-label small fw-semibold" for="stHoneypotEnabled">Anti-spam (honeypot)<?= $helpButton('Una trampa invisible para los robots. Si la rellenan, el envío se acepta pero <strong>no se guarda</strong>, así que quien la rellenó no ve ningún error.') ?></label>
-                        </div>
-                    </div>
-                    <div class="col-sm-6">
-                        <div class="form-check form-switch">
-                            <input class="form-check-input" type="checkbox" id="stAntiBotEnabled">
-                            <label class="form-check-label small fw-semibold" for="stAntiBotEnabled">Verificación bot (Turnstile)<?= $helpButton('<strong>Actívalo solo si ya hay claves de Cloudflare en el servidor.</strong> Sin ellas el formulario deja de mostrarse a todo el mundo, no solo a los bots.') ?></label>
-                        </div>
-                    </div>
-                </div>
-                <?php // Lo que falta aquí a propósito: acceso, agenda, cupo, avisos,
-                      // webhook, mensaje final e idioma. Se editan en la
-                      // ficha del formulario (`/forms/{id}`), que es donde se ven
-                      // sus consecuencias (a quién llega el aviso, si la lista está
-                      // vacía, si con revisión activa el formulario queda en
-                      // borrador). El constructor se
-                      // queda con lo que cambia el RELLENO, que es otra cosa. ?>
+                </section>
             </div>
             <div class="modal-footer border-0">
                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
-                <button type="button" class="btn btn-success app-btn-primary" id="btnSaveSettings"><i class="fa-solid fa-check me-1"></i>Guardar configuración</button>
+                <button type="button" class="btn btn-primary app-btn-primary" id="btnSaveSettings"><i class="fa-solid fa-check me-1"></i>Guardar configuración</button>
             </div>
         </div>
     </div>

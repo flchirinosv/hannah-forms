@@ -12,16 +12,16 @@ $relativeTs = static function (string $timestamp): string {
     return View::relative($timestamp);
 };
 ?>
-<div class="container-fluid px-lg-4 gf-dash-wrap">
-    <!-- Banda superior estilo Google Forms: Iniciar un formulario nuevo -->
+<div class="gf-dash-wrap">
+    <!-- Banda superior editorial: Iniciar un formulario nuevo -->
     <section class="gf-dash-gallery mb-4" aria-label="Iniciar un formulario nuevo">
-        <div class="d-flex flex-wrap align-items-center justify-content-between mb-3 gap-2">
+        <div class="d-flex flex-wrap align-items-center justify-content-between mb-3 gap-3">
             <div>
-                <h2 class="h5 fw-semibold mb-0 gf-dash-section-title">Iniciar un formulario nuevo</h2>
-                <p class="text-muted mb-0 small">Hola, <?= View::escape($user['name']) ?> — crea uno en blanco o parte de una plantilla.</p>
+                <h1 class="h5 fw-bold mb-1 gf-dash-section-title">Iniciar un formulario nuevo</h1>
+                <p class="text-muted mb-0 small">Hola, <?= View::escape($user['name']) ?> — empieza desde cero o elige una plantilla lista para personalizar.</p>
             </div>
             <div class="app-head-actions d-flex align-items-center gap-2">
-                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#newFormModal">
+                <button type="button" class="btn btn-outline-secondary btn-sm gf-dash-btn-secondary" data-bs-toggle="modal" data-bs-target="#newFormModal">
                     <i class="fa-solid fa-layer-group me-1"></i>Galería de plantillas
                 </button>
                 <button type="button" class="btn btn-primary app-btn-create btn-sm" data-bs-toggle="modal" data-bs-target="#newFormModal">
@@ -36,7 +36,7 @@ $relativeTs = static function (string $timestamp): string {
                 <input type="hidden" name="template" value="">
                 <button type="submit" class="gf-tpl-tile gf-tpl-tile-blank">
                     <span class="gf-tpl-thumb gf-tpl-thumb-blank" aria-hidden="true">
-                        <i class="fa-solid fa-plus"></i>
+                        <span class="gf-tpl-blank-plus"><i class="fa-solid fa-plus"></i></span>
                     </span>
                     <span class="gf-tpl-tile-name">Formulario en blanco</span>
                     <span class="gf-tpl-tile-meta">Empieza desde cero</span>
@@ -63,7 +63,6 @@ $relativeTs = static function (string $timestamp): string {
                 <input type="hidden" name="template" value="<?= View::escape((string) $qTpl['key']) ?>">
                 <button type="submit" class="gf-tpl-tile">
                     <span class="gf-tpl-thumb" aria-hidden="true">
-                        <span class="gf-tpl-thumb-bar"></span>
                         <span class="gf-tpl-thumb-icon"><i class="fa-solid <?= View::escape($qIcon) ?>"></i></span>
                         <span class="gf-tpl-thumb-lines"><i></i><i></i></span>
                     </span>
@@ -159,7 +158,7 @@ $relativeTs = static function (string $timestamp): string {
         }
         return $qs === [] ? '' : '?' . http_build_query($qs);
     }; ?>
-        <form method="get" action="/dashboard" class="d-flex flex-wrap align-items-center gap-2 mb-3" data-vf-dash-search>
+        <form method="get" action="/dashboard" class="gf-dash-toolbar d-flex flex-wrap align-items-center gap-2 mb-4" data-vf-dash-search>
             <?php // El filtro que se está aplicando viaja escondido: el
                   // buscador conserva el estado y el enlace de estado conserva
                   // lo escrito. Sin esto, filtrar borraba la búsqueda. ?>
@@ -433,7 +432,7 @@ $relativeTs = static function (string $timestamp): string {
                                         <?php if (!empty($tpl['description'])): ?>
                                             <span class="app-tpl-desc"><?= View::escape((string) $tpl['description']) ?></span>
                                         <?php endif; ?>
-                                        <span class="app-tpl-q"><?= (int) $tpl['questions'] ?> pregunta<?= (int) $tpl['questions'] === 1 ? '' : 's' ?><?php if ((int) $tpl['sections'] > 0): ?> · <?= (int) $tpl['sections'] ?> sección<?= (int) $tpl['sections'] === 1 ? '' : 'es' ?><?php endif; ?></span>
+                                        <span class="app-tpl-q"><?= (int) $tpl['questions'] ?> pregunta<?= (int) $tpl['questions'] === 1 ? '' : 's' ?><?php if ((int) $tpl['sections'] > 0): ?> · <?= (int) $tpl['sections'] ?> <?= (int) $tpl['sections'] === 1 ? 'sección' : 'secciones' ?><?php endif; ?></span>
                                     </span>
                                 </label>
                             <?php endforeach; ?>

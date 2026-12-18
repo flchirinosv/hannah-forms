@@ -17,40 +17,46 @@ use App\Core\View;
 $settings = $settings ?? [];
 ?>
 <?php if ($form['status'] === 'published'): ?>
-    <div class="input-group mb-2">
+    <div class="input-group gf-share-url-group mb-2">
         <input type="text" class="form-control form-control-sm app-share-input" id="shareUrl" value="<?= View::escape($shareUrl) ?>" readonly>
-        <button class="btn btn-outline-secondary btn-sm btn-copy-link" type="button" data-url="<?= View::escape($shareUrl) ?>" title="Copiar enlace"><i class="fa-solid fa-copy"></i></button>
+        <button class="btn btn-outline-secondary btn-sm btn-copy-link gf-share-copy-btn" type="button" data-url="<?= View::escape($shareUrl) ?>" title="Copiar enlace" aria-label="Copiar enlace"><i class="fa-solid fa-copy"></i></button>
     </div>
-    <a href="<?= View::escape($shareUrl) ?>" target="_blank" class="btn btn-outline-info app-form-cta w-100"><i class="fa-solid fa-arrow-up-right-from-square me-1"></i>Abrir en nueva pestaña</a>
+    <a href="<?= View::escape($shareUrl) ?>" target="_blank" class="btn btn-outline-secondary app-form-cta w-100 gf-share-open-btn"><i class="fa-solid fa-arrow-up-right-from-square me-1"></i>Abrir en nueva pestaña</a>
 
-    <?php // La URL se dedujo del host de la petición y salió local: el QR solo
-          // abrirá desde esta red. Ver App\Core\PublicUrl. ?>
     <?php if (!empty($publicUrlIsLocal)): ?>
         <div class="alert alert-warning d-flex gap-2 mt-3 mb-0 py-2 px-3 small app-share-hint" role="alert">
             <i class="fa-solid fa-triangle-exclamation mt-1"></i>
-            <span>Este enlace apunta a una dirección local, así que el QR y el enlace solo abren en esta red. Si la app se sirve en otro dominio, define <code>APP_PUBLIC_URL</code> en el <code>.env</code>.</span>
+            <span>Este enlace apunta a una dirección local, así que el QR y el enlace solo abren en esta red. Si la app se sirve en otro dominio, define <code class="gf-code-pill">APP_PUBLIC_URL</code> en el <code class="gf-code-pill">.env</code>.</span>
         </div>
     <?php endif; ?>
 
     <?php // P7 — QR del enlace público (SVG, sin GD). ?>
-    <img src="/forms/<?= (int) $form['id'] ?>/qr.svg?v=<?= View::escape(rawurlencode((string) $form['slug'])) ?>" alt="Código QR del formulario" class="img-fluid mx-auto d-block my-3 app-qr-img" width="180" height="180">
+    <div class="gf-share-qr-box my-3">
+        <img src="/forms/<?= (int) $form['id'] ?>/qr.svg?v=<?= View::escape(rawurlencode((string) $form['slug'])) ?>" alt="Código QR del formulario" class="img-fluid mx-auto d-block app-qr-img" width="168" height="168">
+    </div>
 
     <?php // P7 — Código de embed cuando está habilitado. ?>
     <?php if (!empty($settings['embed']['enabled'])): ?>
         <div class="mt-2">
-            <label for="embedSnippet" class="form-label small mb-1">Código para embeber (iframe)</label>
-            <textarea class="form-control form-control-sm" id="embedSnippet" rows="3" readonly><iframe src="<?= View::escape($embedUrl) ?>" width="100%" height="640" frameborder="0"></iframe></textarea>
-            <a href="<?= View::escape($embedUrl) ?>" target="_blank" class="small text-decoration-none d-inline-block mt-1"><i class="fa-solid fa-up-right-from-square me-1"></i>Ver página de embed</a>
+            <label for="embedSnippet" class="form-label small fw-semibold mb-1">Código para embeber (iframe)</label>
+            <textarea class="form-control form-control-sm gf-embed-code" id="embedSnippet" rows="3" readonly><iframe src="<?= View::escape($embedUrl) ?>" width="100%" height="640" frameborder="0"></iframe></textarea>
+            <a href="<?= View::escape($embedUrl) ?>" target="_blank" class="gf-ficha-inline-link small text-decoration-none d-inline-block mt-1"><i class="fa-solid fa-up-right-from-square me-1"></i>Ver página de embed</a>
         </div>
     <?php else: ?>
-        <p class="text-muted small mt-3 mb-0"><i class="fa-solid fa-circle-info me-1"></i>El embed está desactivado. Actívalo en la <em>Configuración</em> del constructor para obtener el código iframe.</p>
+        <p class="text-muted small mt-3 mb-0 gf-ficha-hint"><i class="fa-solid fa-circle-info me-1"></i>El embed está desactivado. Actívalo en la <em>Configuración</em> del constructor para obtener el código iframe.</p>
     <?php endif; ?>
 <?php else: ?>
-    <p class="text-muted small mb-3">Publica el formulario para obtener el enlace de respuesta.</p>
-    <form method="post" action="/forms/<?= (int) $form['id'] ?>/publish" id="formPublishSidebar" data-vf-async="slots"
+    <div class="gf-share-draft-box mb-3">
+        <span class="gf-share-draft-icon" aria-hidden="true"><i class="fa-solid fa-link-slash"></i></span>
+        <div>
+            <div class="gf-share-draft-title">Aún no está publicado</div>
+            <p class="text-muted small mb-0">Publica el formulario para activar el enlace público y generar su código QR.</p>
+        </div>
+    </div>
+    <form method="post" action="/forms/<?= (int) $form['id'] ?>/publish" id="formPublishSidebar" data-vf-async="slots" class="m-0"
           data-confirm="¿Publicar este formulario? Quedará disponible para cualquiera que tenga el enlace."
           data-confirm-ok="Publicar" data-confirm-tone="primary">
         <?= \App\Core\Csrf::field() ?>
-        <button type="submit" class="btn btn-success app-form-cta w-100"><i class="fa-solid fa-globe me-1"></i>Publicar ahora</button>
+        <button type="submit" class="btn btn-success app-form-cta gf-btn-emerald w-100"><i class="fa-solid fa-globe me-1"></i>Publicar ahora</button>
     </form>
 <?php endif; ?>

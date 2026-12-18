@@ -225,7 +225,8 @@ class BuilderHelpTooltipTest
         }
 
         // Y al revés: los de diseño no se han colado en la ficha.
-        foreach (['stPrimary', 'stBackground', 'stFont', 'stQuizEnabled', 'stEmbedEnabled'] as $campo) {
+        // Los colores se heredan automáticamente de la marca de la cuenta (`Brand`).
+        foreach (['stFont', 'stQuizEnabled', 'stRandQuestions', 'stEmbedEnabled', 'stHoneypotEnabled'] as $campo) {
             assertTrue(str_contains($builder, 'id="' . $campo . '"'), $campo . ' sigue en el constructor');
             assertFalse(str_contains($ficha, 'id="' . $campo . '"'), $campo . ' no está en la ficha');
         }

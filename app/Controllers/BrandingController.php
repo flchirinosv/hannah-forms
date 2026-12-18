@@ -30,8 +30,20 @@ class BrandingController
             return;
         }
 
-        $path = Brand::absolutePath($kind);
-        $mime = Brand::mime($kind);
+        $uid = (isset($_GET['u']) && ctype_digit((string) $_GET['u']) && (int) $_GET['u'] > 0)
+            ? (int) $_GET['u']
+            : null;
+
+        if ($uid !== null) {
+            [$path, $mime] = Brand::withUser($uid, static fn (): array => [
+                Brand::absolutePath($kind),
+                Brand::mime($kind),
+            ]);
+        } else {
+            $path = Brand::absolutePath($kind);
+            $mime = Brand::mime($kind);
+        }
+
         if ($path === null || $mime === null || !isset(Brand::MIME_EXT[$mime])) {
             Response::notFound();
             return;

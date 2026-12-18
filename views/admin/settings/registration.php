@@ -22,7 +22,7 @@ $isOpen = (bool) ($registrationEnabled ?? false);
                     <div class="p-3 rounded-4 border bg-light-subtle d-flex align-items-center justify-content-between gap-3 flex-wrap">
                         <div class="form-check form-switch d-flex align-items-center gap-3 mb-0">
                             <input type="checkbox" role="switch" class="form-check-input mt-0" id="registrationToggle"
-                                   <?= $isOpen ? 'checked' : '' ?>
+                                   <?= ($registrationEnabled ?? false) ? 'checked' : '' ?>
                                    aria-describedby="registrationHint">
                             <label class="form-check-label" for="registrationToggle">
                                 <span class="fw-semibold d-block" data-role="registration-state">

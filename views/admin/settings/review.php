@@ -21,7 +21,7 @@ $isNotify   = (bool) ($reviewNotifyEmail ?? false);
                         <div class="form-check form-switch d-flex align-items-center gap-3 mb-0">
                             <input type="hidden" name="review_required" value="0">
                             <input class="form-check-input mt-0" type="checkbox" role="switch" id="reviewRequiredToggle"
-                                   name="review_required" value="1"<?= $isRequired ? ' checked' : '' ?>>
+                                   name="review_required" value="1"<?= ($reviewRequired ?? false) ? ' checked' : '' ?>>
                             <label class="form-check-label" for="reviewRequiredToggle">
                                 <span class="fw-semibold d-block">Exigir revisión a todos</span>
                                 <span class="small text-muted">Los formularios deben aprobarse antes de poder publicarse al público.</span>
