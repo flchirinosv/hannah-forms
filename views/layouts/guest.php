@@ -9,7 +9,7 @@ $appName = Brand::name();
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= View::escape($appName) ?></title>
+    <title>Acceder — <?= View::escape($appName) ?></title>
     <?= View::favicon() ?>
     <link rel="stylesheet" href="<?= View::asset('css/bootstrap.min.css') ?>">
     <link rel="stylesheet" href="<?= View::asset('css/all.min.css') ?>">
@@ -18,13 +18,14 @@ $appName = Brand::name();
 </head>
 <body class="auth-body">
     <div class="auth-wrapper">
-        <div class="auth-card card shadow-lg border-0">
+        <div class="auth-card card">
             <div class="card-body p-4 p-md-5">
                 <div class="text-center mb-4">
-                    <a href="/" class="d-inline-block mb-3">
+                    <a href="/" class="d-inline-block mb-3 text-decoration-none" aria-label="Volver al inicio">
                         <?= View::brandLogo('app-logo-lg') ?>
                     </a>
-                    <h1 class="h3 fw-bold app-brand-title"><?= View::escape($appName) ?></h1>
+                    <h1 class="h4 fw-semibold mb-1" style="color:#202124;"><?= View::escape($appName) ?></h1>
+                    <p class="text-secondary small mb-0">Inicia sesión para gestionar tus formularios</p>
                 </div>
 
                 <?php if (\App\Core\Session::hasFlash('success')): ?>
@@ -43,9 +44,14 @@ $appName = Brand::name();
                 <?= $content ?>
             </div>
         </div>
-        <p class="text-center text-secondary mt-3 small">Vanilla PHP · MySQL · nginx</p>
+        <div class="text-center mt-3">
+            <a href="/" class="auth-back-link">
+                <i class="fa-solid fa-arrow-left"></i> Volver al inicio
+            </a>
+        </div>
     </div>
 
 <script src="<?= View::asset('js/bootstrap.bundle.min.js') ?>"></script>
+<script src="<?= View::asset('js/theme-gf.js') ?>" defer></script>
 </body>
 </html>

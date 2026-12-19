@@ -63,6 +63,7 @@ $t = static fn (string $key, array $params = []): string => I18n::t($key, $local
     <link rel="stylesheet" href="<?= View::asset('css/bootstrap.min.css') ?>">
     <link rel="stylesheet" href="<?= View::asset('css/all.min.css') ?>">
     <link rel="stylesheet" href="<?= View::asset('css/app.css') ?>">
+    <link rel="stylesheet" href="<?= View::asset('css/theme-gf.css') ?>">
 </head>
 <body class="fill-body">
 <div class="fill-container">

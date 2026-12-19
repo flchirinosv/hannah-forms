@@ -25,20 +25,24 @@ $quizTypeLabel = static function (string $type) use ($locale): string {
     return $label === $key ? ucfirst($type) : $label;
 };
 ?>
+<?php
+$ownerId = isset($form['user_id']) && (int) $form['user_id'] > 0 ? (int) $form['user_id'] : null;
+?>
 <!DOCTYPE html>
 <html lang="<?= $locale ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= $t('thanks.title') ?> — <?= View::escape($form['title']) ?></title>
-    <?= View::favicon() ?>
+    <?= View::faviconFor($ownerId) ?>
     <link rel="stylesheet" href="<?= View::asset('css/bootstrap.min.css') ?>">
     <link rel="stylesheet" href="<?= View::asset('css/all.min.css') ?>">
     <link rel="stylesheet" href="<?= View::asset('css/app.css') ?>">
+    <link rel="stylesheet" href="<?= View::asset('css/theme-gf.css') ?>">
+    <?= View::brandStyleFor($ownerId) ?>
     <?php
-    // P7 — Tema inline (gana a app.css por orden de carga).
-    $themeCss = \App\Services\FormSettings::themeCss($settings);
-    if ($themeCss !== ''): ?><style><?= $themeCss ?></style><?php endif; ?>
+    $fontCss = \App\Services\FormSettings::fontCss($settings);
+    if ($fontCss !== ''): ?><style><?= $fontCss ?></style><?php endif; ?>
 </head>
 <body class="fill-body">
 <div class="fill-container">

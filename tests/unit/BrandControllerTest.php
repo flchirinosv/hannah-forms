@@ -76,6 +76,12 @@ class BrandControllerTest
         unset($_POST, $_GET, $_FILES, $_SERVER['REQUEST_METHOD'], $_SERVER['HTTP_X_CSRF_TOKEN']);
 
         self::borrarFilas();
+        if ($this->adminId !== null) {
+            Database::getInstance(Config::db())->execute(
+                'DELETE FROM app_settings WHERE key_name LIKE :pref',
+                ['pref' => 'u' . $this->adminId . ':instance_%']
+            );
+        }
         foreach ($this->previas as $key => $value) {
             if ($value !== null) {
                 AppSettings::set($key, $value);
@@ -178,8 +184,9 @@ class BrandControllerTest
 
     public function testLosColoresVaciosBorranSuFilaYCaenAlAutomatico(): void
     {
-        AppSettings::set(Brand::COLOR_GRAD_START, '#abcdef');
-        AppSettings::set(Brand::COLOR_TEXT, '#123456');
+        Auth::assumeLoggedIn((int) $this->adminId);
+        AppSettings::set(Brand::key(Brand::COLOR_GRAD_START), '#abcdef');
+        AppSettings::set(Brand::key(Brand::COLOR_TEXT), '#123456');
 
         $this->post([
             'instance_name'             => '',
@@ -190,9 +197,9 @@ class BrandControllerTest
             'instance_color_text'       => '',
         ], (int) $this->adminId);
 
-        assertNull(self::fila(Brand::COLOR_GRAD_START), 'un degradado vacío borra su fila');
+        assertNull(self::fila(Brand::key(Brand::COLOR_GRAD_START)), 'un degradado vacío borra su fila');
         assertSame('#112233', Brand::gradientStart(), 'y cae al primario');
-        assertNull(self::fila(Brand::COLOR_TEXT), 'el texto vacío borra su fila');
+        assertNull(self::fila(Brand::key(Brand::COLOR_TEXT)), 'el texto vacío borra su fila');
         assertNull(Brand::text(), 'y vuelve al automático (null)');
     }
 
@@ -223,12 +230,13 @@ class BrandControllerTest
 
     public function testUnNombreEnBlancoBorraLaFilaYVuelveAlEnv(): void
     {
-        AppSettings::set(Brand::NAME, 'Anterior');
+        Auth::assumeLoggedIn((int) $this->adminId);
+        AppSettings::set(Brand::key(Brand::NAME), 'Anterior');
         Config::setForTesting('app.name', 'Del .env');
 
         $this->post(['instance_name' => '   ', 'instance_color' => ''], (int) $this->adminId);
 
-        assertNull(self::fila(Brand::NAME), 'un nombre en blanco borra la fila');
+        assertNull(self::fila(Brand::key(Brand::NAME)), 'un nombre en blanco borra la fila');
         assertSame('Del .env', Brand::name(), 'y el nombre cae al .env');
     }
 
@@ -308,13 +316,13 @@ class BrandControllerTest
         $path = $dir . '/' . $name;
         file_put_contents($path, "\x89PNG\r\n\x1a\n");
         $this->archivos[] = $path;
-        AppSettings::set(Brand::LOGO, json_encode(['stored' => $name, 'mime' => 'image/png', 'size' => 8]));
+        Auth::assumeLoggedIn((int) $this->adminId);
+        AppSettings::set(Brand::key(Brand::LOGO), json_encode(['stored' => $name, 'mime' => 'image/png', 'size' => 8]));
         assertNotNull(Brand::logoUrl(), 'el logo está antes de quitarlo');
 
         $_SERVER['REQUEST_METHOD'] = 'POST';
         $_SERVER['HTTP_X_CSRF_TOKEN'] = $this->csrfToken;
         $_POST = ['_token' => $this->csrfToken];
-        Auth::assumeLoggedIn((int) $this->adminId);
 
         $halt = $this->conHalt(function (): void {
             (new AdminController())->removeBrandImage('logo');

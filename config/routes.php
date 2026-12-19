@@ -13,6 +13,7 @@ use App\Controllers\BuilderController;
 use App\Controllers\DashboardController;
 use App\Controllers\FillController;
 use App\Controllers\FormController;
+use App\Controllers\HomeController;
 use App\Controllers\ParticipantController;
 use App\Controllers\ResponsesController;
 use App\Controllers\ReviewController;
@@ -42,10 +43,16 @@ $router->get('/reset-password', [AccountController::class, 'showReset']);
 $router->post('/reset-password', [AccountController::class, 'doReset'], ['csrf']);
 $router->get('/account/password', [AccountController::class, 'showPassword'], ['auth']);
 $router->post('/account/password', [AccountController::class, 'changePassword'], ['auth', 'csrf']);
+$router->get('/account/brand', [AccountController::class, 'showBrand'], ['auth']);
+$router->post('/account/brand', [AccountController::class, 'updateBrand'], ['auth', 'csrf']);
+$router->post('/account/brand/{kind}', [AccountController::class, 'uploadBrandImage'], ['auth', 'post-max', 'csrf']);
+$router->post('/account/brand/{kind}/remove', [AccountController::class, 'removeBrandImage'], ['auth', 'csrf']);
+
+// Portada pública (visitantes) / redirección a dashboard (con sesión)
+$router->get('/', [HomeController::class, 'index']);
 
 // Dashboard
 $router->get('/dashboard', [DashboardController::class, 'index'], ['auth']);
-$router->get('/', [DashboardController::class, 'index'], ['auth']);
 
 // Form CRUD
 $router->post('/forms', [FormController::class, 'create'], ['auth', 'csrf']);

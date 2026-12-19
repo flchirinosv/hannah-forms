@@ -73,12 +73,29 @@ $estados = [
         'class' => 'bg-secondary-subtle text-secondary-emphasis',
     ],
     'health' => [
-        'label' => 'Abrir diagnóstico',
+        'label' => 'Diagnóstico',
         'class' => 'bg-secondary-subtle text-secondary-emphasis',
     ],
 ];
 
 $items = AdminNavigation::settingsItems();
+$gruposVisibles = [];
+foreach (AdminNavigation::settingsGroups() as $grupo) {
+    if ($grupo['title'] === '') {
+        continue;
+    }
+    $visibles = array_values(array_filter(
+        $grupo['keys'],
+        static fn (string $key): bool => isset($items[$key]) && Auth::can($items[$key]['permission'])
+    ));
+    if ($visibles !== []) {
+        $gruposVisibles[] = [
+            'slug'  => strtolower(preg_replace('/[^a-z0-9]+/i', '-', $grupo['title']) ?: 'grupo'),
+            'title' => $grupo['title'],
+            'keys'  => $visibles,
+        ];
+    }
+}
 ?>
 <div class="container-fluid px-lg-4">
     <?= View::partial('admin/_page_head', [
@@ -88,38 +105,68 @@ $items = AdminNavigation::settingsItems();
             . ' <strong>crear cuentas</strong> o <strong>publicar formularios</strong>. Son del panel entero.',
     ]) ?>
 
-    <?php foreach (AdminNavigation::settingsGroups() as $grupo): ?>
-        <?php if ($grupo['title'] === ''): continue; endif; ?>
-        <?php
-        $visibles = array_filter(
-            $grupo['keys'],
-            static fn (string $key): bool => isset($items[$key]) && Auth::can($items[$key]['permission'])
-        );
-        if ($visibles === []) {
-            continue;
-        }
-        ?>
-        <h3 class="h6 text-muted text-uppercase fw-semibold mt-4 mb-3"><?= View::escape($grupo['title']) ?></h3>
-        <div class="row g-3">
-            <?php foreach ($visibles as $key): $item = $items[$key]; ?>
-                <div class="col-md-6 col-xl-4">
-                    <div class="card border-0 shadow-sm h-100 position-relative">
-                        <div class="card-body">
-                            <div class="app-instance-head">
-                                <span class="app-instance-head-icon"><i class="fa-solid <?= View::escape($item['icon']) ?>" aria-hidden="true"></i></span>
-                                <div class="flex-grow-1">
-                                    <h4 class="h6 fw-bold mb-1"><?= View::escape($item['label']) ?></h4>
-                                    <p class="app-instance-head-sub mb-0"><?= View::escape($descripciones[$key] ?? '') ?></p>
-                                </div>
-                            </div>
-                            <?php if (isset($estados[$key])): ?>
-                                <span class="badge <?= View::escape($estados[$key]['class']) ?> mt-3"><?= View::escape($estados[$key]['label']) ?></span>
-                            <?php endif; ?>
-                            <a class="stretched-link small fw-semibold" href="<?= View::escape($item['path']) ?>">Abrir</a>
-                        </div>
+    <?php if ($gruposVisibles !== []): ?>
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body py-2 px-3">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <div class="gf-matrix-search-wrap">
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text app-input-icon"><i class="fa-solid fa-magnifying-glass"></i></span>
+                        <input type="search" class="form-control" data-gf-settings-search placeholder="Buscar ajuste..." aria-label="Buscar ajuste">
                     </div>
                 </div>
-            <?php endforeach; ?>
+                <div class="d-flex flex-wrap align-items-center gap-1" role="group" aria-label="Filtrar categorías de ajustes">
+                    <button type="button" class="btn btn-sm gf-filter-chip is-active" data-gf-settings-filter="all">Todos</button>
+                    <?php foreach ($gruposVisibles as $g): ?>
+                        <button type="button" class="btn btn-sm gf-filter-chip" data-gf-settings-filter="<?= View::escape($g['slug']) ?>">
+                            <?= View::escape($g['title']) ?>
+                            <span class="gf-chip-count"><?= count($g['keys']) ?></span>
+                        </button>
+                    <?php endforeach; ?>
+                </div>
+            </div>
         </div>
+    </div>
+    <?php endif; ?>
+
+    <?php foreach ($gruposVisibles as $grupo): ?>
+        <section class="gf-settings-section mb-4" data-gf-settings-group="<?= View::escape($grupo['slug']) ?>">
+            <div class="d-flex align-items-center gap-2 mb-3">
+                <h3 class="gf-settings-heading mb-0"><?= View::escape($grupo['title']) ?></h3>
+                <span class="badge gf-role-pill"><?= count($grupo['keys']) ?></span>
+            </div>
+            <div class="row g-3">
+                <?php foreach ($grupo['keys'] as $key): $item = $items[$key]; $desc = $descripciones[$key] ?? ''; ?>
+                    <div class="col-md-6 col-xl-4" data-gf-settings-card="<?= View::escape(mb_strtolower($item['label'] . ' ' . $desc . ' ' . $grupo['title'])) ?>">
+                        <div class="card border-0 shadow-sm h-100 position-relative gf-setting-card">
+                            <div class="card-body d-flex flex-column p-3">
+                                <div class="d-flex align-items-start gap-3 mb-3 flex-grow-1">
+                                    <span class="app-instance-head-icon gf-setting-icon">
+                                        <i class="fa-solid <?= View::escape($item['icon']) ?>" aria-hidden="true"></i>
+                                    </span>
+                                    <div class="min-w-0">
+                                        <h4 class="h6 fw-bold mb-1 gf-setting-title"><?= View::escape($item['label']) ?></h4>
+                                        <p class="small text-muted mb-0 gf-setting-desc"><?= View::escape($desc) ?></p>
+                                    </div>
+                                </div>
+                                <div class="gf-setting-foot d-flex align-items-center justify-content-between gap-2 pt-2">
+                                    <?php if (isset($estados[$key])): ?>
+                                        <span class="badge rounded-pill <?= View::escape($estados[$key]['class']) ?> gf-setting-badge">
+                                            <?= View::escape($estados[$key]['label']) ?>
+                                        </span>
+                                    <?php else: ?>
+                                        <span></span>
+                                    <?php endif; ?>
+                                    <a class="stretched-link gf-setting-action" href="<?= View::escape($item['path']) ?>">
+                                        <span>Abrir</span>
+                                        <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        </section>
     <?php endforeach; ?>
 </div>

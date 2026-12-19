@@ -50,6 +50,7 @@ class P7ShareTest
         Field::create(self::$formId, 'text', 'Tu nombre', '', '', true, [], [], 1);
         $settings = FormSettings::defaults();
         $settings['theme']['primary'] = '#123456';
+        $settings['theme']['font'] = 'Inter';
         Form::saveSettings(self::$formId, $settings);
         Form::update(self::$formId, 'Form P7', '', 'published');
 
@@ -66,8 +67,11 @@ class P7ShareTest
         assertTrue(str_contains($html, 'vf-honeypot'));
         assertTrue(str_contains($html, 'name="_vf_hp"'));
 
-        // Tema inline presente.
-        assertTrue(str_contains($html, '<style>:root{--vf-primary:#123456;'));
+        // Política de marca heredada: los colores antiguos en `forms.settings`
+        // se ignoran en el fill público (se heredan de Brand por propietario),
+        // pero la tipografía elegida sí se emite.
+        assertFalse(str_contains($html, '#123456'));
+        assertTrue(str_contains($html, '--vf-font:Inter'));
     }
 
     public function testHoneypotLlenoAtrapaBotSinPersistir(): void

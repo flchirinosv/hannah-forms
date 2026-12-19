@@ -56,12 +56,12 @@ receta de migración idempotente; los commands `/test`, `/migrate` y
   (AG11), porque `bootstrap.php` muere si la BD no existe y ninguna ruta llegaría
   a dibujarse. `public/update.php` es el del actualizador, por lo mismo: no puede
   depender de columnas que la migración todavía no ha creado.
-- Autoload PSR-4 propio `App\` → `app/` (`config/autoload.php`): `Controllers` (14),
+- Autoload PSR-4 propio `App\` → `app/` (`config/autoload.php`): `Controllers` (15),
   `Core` (el middleware vive en `Core/Middleware/Middleware.php`), `Models` (11),
   `Services` (26), `lang/{es,en}.php`.
-  `views/` = 95 plantillas y partials con `View` (veintisiete con prefijo `_`, sin ruta
+  `views/` = 98 plantillas y partials con `View` (veintisiete con prefijo `_`, sin ruta
   propia: se pintan dentro de otra); `public/assets/js/` = `builder`, `fill`,
-  `dashboard`, `analytics`, `app`, `print` + 3 librerías vendorizadas.
+  `dashboard`, `analytics`, `app`, `print`, `landing`, `theme-gf` + 3 librerías vendorizadas.
 - **Los recuentos de este fichero se miden, no se recuerdan**:
   `ls app/Controllers/*.php | wc -l` y `find views -name '*.php' | wc -l`. Al
   añadir una vista, un servicio o un controlador, el número se actualiza en el

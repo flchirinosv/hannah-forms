@@ -191,7 +191,7 @@ class AuthController
         Auth::login((int) $user['id']);
         SecurityLog::record('auth.login_ok', strtolower($email));
         Session::flash('success', 'Bienvenido, ' . $user['name'] . '!');
-        Response::redirect('/dashboard');
+        Response::redirect('/');
         return;
     }
 
@@ -283,7 +283,7 @@ class AuthController
         Auth::login($userId);
         SecurityLog::record('auth.register', strtolower($email));
         Session::flash('success', 'Cuenta creada correctamente.');
-        Response::redirect('/dashboard');
+        Response::redirect('/');
         return;
     }
 
@@ -291,7 +291,7 @@ class AuthController
     {
         SecurityLog::record('auth.logout', 'sesión cerrada por el usuario');
         Auth::logout();
-        Response::redirect('/login');
+        Response::redirect('/');
         return;
     }
 }

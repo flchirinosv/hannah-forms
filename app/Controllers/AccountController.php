@@ -393,6 +393,126 @@ class AccountController
     }
 
     /**
+     * GET /account/brand — personalización de marca propia de la cuenta.
+     */
+    public function showBrand(): void
+    {
+        if (Auth::user() === null) {
+            Response::redirect('/login');
+            return;
+        }
+
+        View::render('account/brand', [
+            'pageTitle'        => 'Mi marca y colores',
+            'brandName'        => \App\Core\Brand::name(),
+            'brandColor'       => \App\Core\Brand::color(),
+            'brandColorStored' => \App\Core\Brand::storedColor(\App\Core\Brand::COLOR),
+            'brandHasLogo'     => \App\Core\Brand::hasLogo(),
+            'brandHasFavicon'  => \App\Core\Brand::hasFavicon(),
+            'brandLogoUrl'     => \App\Core\Brand::logoUrl(),
+            'brandFaviconUrl'  => \App\Core\Brand::faviconUrl(),
+        ]);
+    }
+
+    /**
+     * POST /account/brand — guarda nombre y color de acento propios de la cuenta.
+     */
+    public function updateBrand(): void
+    {
+        if (Auth::user() === null) {
+            Response::redirect('/login');
+            return;
+        }
+        if (!Csrf::verifyRequest()) {
+            Session::flash('error', 'Token de seguridad inválido.');
+            Response::redirect('/account/brand');
+            return;
+        }
+
+        $name  = trim((string) Request::post('instance_name', ''));
+        $color = trim((string) Request::post('instance_color', ''));
+
+        if (mb_strlen($name) > 100) {
+            Session::flash('error', 'El nombre no puede superar los 100 caracteres.');
+            Response::redirect('/account/brand');
+            return;
+        }
+        if ($color !== '' && !\App\Core\Contrast::isHex($color)) {
+            Session::flash('error', 'El color debe ser un valor hex como #1a73e8.');
+            Response::redirect('/account/brand');
+            return;
+        }
+
+        $primary = $color === '' ? null : \App\Core\Contrast::normalizeHex($color);
+        $ok = \App\Core\AppSettings::set(\App\Core\Brand::key(\App\Core\Brand::NAME), $name === '' ? null : $name);
+        $ok = \App\Core\AppSettings::set(\App\Core\Brand::key(\App\Core\Brand::COLOR), $primary) && $ok;
+
+        if (!$ok) {
+            Session::flash('error', 'No se pudo guardar tu marca.');
+            Response::redirect('/account/brand');
+            return;
+        }
+
+        Session::flash('success', 'Marca de tu cuenta actualizada.');
+        Response::redirect('/account/brand');
+    }
+
+    /**
+     * POST /account/brand/{kind} — sube logo o favicon propios de la cuenta.
+     */
+    public function uploadBrandImage(string $kind): void
+    {
+        if (Auth::user() === null) {
+            Response::redirect('/login');
+            return;
+        }
+        if (!Csrf::verifyRequest()) {
+            Session::flash('error', 'Token de seguridad inválido.');
+            Response::redirect('/account/brand');
+            return;
+        }
+        if (!in_array($kind, ['logo', 'favicon'], true)) {
+            Response::notFound();
+            return;
+        }
+
+        $file = isset($_FILES['brand_image']) && is_array($_FILES['brand_image']) ? $_FILES['brand_image'] : [];
+        $result = \App\Core\Brand::saveUpload($kind, $file);
+        if (!$result['ok']) {
+            Session::flash('error', (string) ($result['error'] ?? 'No se pudo guardar la imagen.'));
+            Response::redirect('/account/brand');
+            return;
+        }
+
+        Session::flash('success', $kind === 'logo' ? 'Logo actualizado.' : 'Favicon actualizado.');
+        Response::redirect('/account/brand');
+    }
+
+    /**
+     * POST /account/brand/{kind}/remove — quita logo o favicon propios de la cuenta.
+     */
+    public function removeBrandImage(string $kind): void
+    {
+        if (Auth::user() === null) {
+            Response::redirect('/login');
+            return;
+        }
+        if (!Csrf::verifyRequest()) {
+            Session::flash('error', 'Token de seguridad inválido.');
+            Response::redirect('/account/brand');
+            return;
+        }
+        if (!in_array($kind, ['logo', 'favicon'], true)) {
+            Response::notFound();
+            return;
+        }
+
+        \App\Core\Brand::remove($kind);
+        Session::flash('success', $kind === 'logo' ? 'Logo eliminado.' : 'Favicon eliminado.');
+        Response::redirect('/account/brand');
+    }
+
+    /**
      * El mensaje de éxito, uno solo para todos los caminos. Cualquier cambio de
      * texto aquí es un cambio en el formato del mensaje, no en su contenido:
      * debe seguir sin decir si la cuenta existe.

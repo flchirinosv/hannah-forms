@@ -68,13 +68,57 @@ final class Brand
         'image/webp' => 'webp',
     ];
 
+    /** Usuario forzado temporalmente para renderizar la marca de un formulario público. */
+    private static ?int $contextUserId = null;
+
+    /**
+     * Ejecuta `$fn` resolviendo la marca para el usuario `$userId` (p. ej. el
+     * propietario de un formulario público visitado sin sesión) y restaura el
+     * contexto previo al salir.
+     *
+     * @template T
+     * @param callable(): T $fn
+     * @return T
+     */
+    public static function withUser(?int $userId, callable $fn): mixed
+    {
+        $prev = self::$contextUserId;
+        self::$contextUserId = ($userId !== null && $userId > 0) ? $userId : null;
+        try {
+            return $fn();
+        } finally {
+            self::$contextUserId = $prev;
+        }
+    }
+
+    private static function effectiveUserId(): ?int
+    {
+        $uid = self::$contextUserId ?? Auth::id();
+        return ($uid !== null && $uid > 0) ? $uid : null;
+    }
+
+    /**
+     * Clave efectiva en `app_settings`: cuando hay sesión activa (o contexto de
+     * propietario), cada cuenta guarda y lee su propia marca (`u{id}:instance_*`);
+     * sin sesión ni propietario se usa la clave base global.
+     */
+    public static function key(string $baseKey): string
+    {
+        $uid = self::effectiveUserId();
+        if ($uid !== null) {
+            return 'u' . $uid . ':' . $baseKey;
+        }
+
+        return $baseKey;
+    }
+
     /**
      * Nombre visible de la instalación. Un valor en blanco (fila con `''`) cae
      * al default: un nombre vacío dejaría la barra sin nada que leer.
      */
     public static function name(): string
     {
-        $stored = AppSettings::get(self::NAME);
+        $stored = AppSettings::get(self::key(self::NAME));
         if ($stored !== null && trim($stored) !== '') {
             return trim($stored);
         }
@@ -163,7 +207,7 @@ final class Brand
      */
     private static function storedHex(string $key): ?string
     {
-        $stored = AppSettings::get($key);
+        $stored = AppSettings::get(self::key($key));
         if ($stored === null) {
             return null;
         }
@@ -358,7 +402,7 @@ final class Brand
         $key = $kind === 'logo' ? self::LOGO : self::FAVICON;
         $previo = self::absolutePath($kind);
 
-        if (!AppSettings::set($key, json_encode($meta, JSON_UNESCAPED_SLASHES))) {
+        if (!AppSettings::set(self::key($key), json_encode($meta, JSON_UNESCAPED_SLASHES))) {
             @unlink($dest);
             return ['ok' => false, 'error' => 'No se pudo guardar el ajuste (¿migraciones?).', 'mime' => null];
         }
@@ -383,7 +427,7 @@ final class Brand
             @unlink($path);
         }
 
-        return AppSettings::delete($kind === 'logo' ? self::LOGO : self::FAVICON);
+        return AppSettings::delete(self::key($kind === 'logo' ? self::LOGO : self::FAVICON));
     }
 
     /* ------------------------------------------------------------------ */
@@ -413,7 +457,7 @@ final class Brand
     /** @return array<string, mixed>|null */
     private static function meta(string $key): ?array
     {
-        $raw = AppSettings::get($key);
+        $raw = AppSettings::get(self::key($key));
         if ($raw === null || $raw === '') {
             return null;
         }
@@ -438,10 +482,17 @@ final class Brand
             return null;
         }
 
-        // `size` cambia al reemplazar la imagen: sirve de cache-busting sin tocar
-        // el mtime (que no viaja en un backup/restore).
+        // `size` cambia al reemplazar la imagen y `u` separa la caché por cuenta.
+        $params = [];
+        $uid = self::effectiveUserId();
+        if ($uid !== null) {
+            $params[] = 'u=' . $uid;
+        }
         $v = (int) ($meta['size'] ?? 0);
-        return $base . ($v > 0 ? '?v=' . $v : '');
+        if ($v > 0) {
+            $params[] = 'v=' . $v;
+        }
+        return $base . ($params !== [] ? '?' . implode('&', $params) : '');
     }
 
     private static function dirAbsoluto(): string

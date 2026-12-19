@@ -1,12 +1,15 @@
 <?php
+use App\Controllers\AdminController;
 use App\Core\View;
 
 $q = (string) ($q ?? '');
 $filtrado = $event !== '' || $q !== '';
+$totalItems = (int) ($logs['total'] ?? 0);
+$loadedCount = count($logs['items'] ?? []);
+$currentPage = (int) ($logs['page'] ?? 1);
+$totalPages = (int) ($logs['pages'] ?? 1);
+$hasMore = $currentPage < $totalPages;
 
-// Los filtros viajan en la URL y el paginador los conserva. Mismo patrón que el
-// buscador de la analítica y el listado del panel: un `?page=2` sin `event`/`q`
-// es la página 2 de todo lo demás.
 $filtroQs = static function () use ($event, $q): string {
     $qs = array_filter([
         'event' => $event !== '' ? $event : null,
@@ -22,36 +25,35 @@ $filtroQs = static function () use ($event, $q): string {
         'subtitle' => 'Eventos de autenticación, CSRF, rate limits, webhooks bloqueados, subidas denegadas y cambios administrativos.',
     ]) ?>
 
-    <?php // F6 — La barra es la MISMA que la del listado de formularios
-          // (`views/admin/forms.php`): buscador `.app-dash-search` y selector
-          // `.app-dash-sort`, en una fila que envuelve. El evento se filtra solo
-          // al cambiar (`js-auto-submit`) y con él viaja lo que haya en el
-          // buscador; el buscador se envía con `Enter` (formulario GET nativo).
-          // Sin JS, el botón `noscript` es la salida.
-          //
-          // El evento va en un `<select>` y no en un btn-group de enlaces como el
-          // estado de los formularios: son ~40 eventos conocidos y una fila de 40
-          // botones es ilegible. El modificador `app-dash-sort-wide` ensancha el
-          // control, porque las claves (`auth.password_reset_request`) no son
-          // rótulos cortos y a 200px se cortaban. ?>
-    <form method="get" action="/admin/security-log" class="d-flex flex-wrap align-items-center gap-2 mb-3">
-        <div class="input-group input-group-sm app-dash-search">
-            <span class="input-group-text app-dash-search-icon"><i class="fa-solid fa-magnifying-glass"></i></span>
-            <input type="search" name="q" value="<?= View::escape($q) ?>" class="form-control form-control-sm" placeholder="Buscar detalle, IP o usuario…" aria-label="Buscar en el log">
-        </div>
-        <select name="event" class="form-select form-select-sm app-dash-sort app-dash-sort-wide js-auto-submit" aria-label="Filtrar por evento">
-            <option value="">Todos los eventos</option>
-            <?php foreach ($events as $e): ?>
-                <option value="<?= View::escape($e) ?>" <?= $event === $e ? 'selected' : '' ?>><?= View::escape($e) ?></option>
-            <?php endforeach; ?>
-        </select>
-        <noscript><button type="submit" class="btn btn-sm btn-outline-secondary">Aplicar</button></noscript>
-    </form>
+    <div class="card border-0 shadow-sm gf-log-card">
+        <div class="card-header py-2 px-3">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <form method="get" action="/admin/security-log" class="d-flex flex-wrap align-items-center gap-2 m-0 flex-grow-1">
+                    <div class="input-group input-group-sm app-dash-search">
+                        <span class="input-group-text app-dash-search-icon app-input-icon"><i class="fa-solid fa-magnifying-glass"></i></span>
+                        <input type="search" name="q" value="<?= View::escape($q) ?>" class="form-control form-control-sm" placeholder="Buscar detalle, IP o usuario…" aria-label="Buscar en el log">
+                    </div>
+                    <select name="event" class="form-select form-select-sm app-dash-sort app-dash-sort-wide js-auto-submit" aria-label="Filtrar por evento">
+                        <option value="">Todos los eventos</option>
+                        <?php foreach ($events as $e): ?>
+                            <option value="<?= View::escape($e) ?>" <?= $event === $e ? 'selected' : '' ?>><?= View::escape($e) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <?php if ($filtrado): ?>
+                        <a href="/admin/security-log" class="btn btn-sm btn-outline-secondary">
+                            <i class="fa-solid fa-rotate-left me-1"></i>Limpiar
+                        </a>
+                    <?php endif; ?>
+                    <noscript><button type="submit" class="btn btn-sm btn-outline-secondary">Aplicar</button></noscript>
+                </form>
 
-    <?php if (empty($logs['items'])): ?>
-        <?php // F6 — El vacío de un filtro no es «todavía no hay nada»: uno se
-              // limpia y el otro solo espera. Con la barra todavía arriba. ?>
-        <div class="card border-0 shadow-sm">
+                <span class="badge gf-role-pill" data-gf-log-counter>
+                    Mostrando <?= $loadedCount ?> de <?= number_format($totalItems) ?>
+                </span>
+            </div>
+        </div>
+
+        <?php if (empty($logs['items'])): ?>
             <div class="card-body text-center py-5">
                 <div class="app-empty-icon mb-3"><i class="fa-solid fa-shield-halved"></i></div>
                 <h4 class="h6 fw-bold"><?= $filtrado ? 'Sin resultados' : 'Todavía no hay eventos' ?></h4>
@@ -64,43 +66,67 @@ $filtroQs = static function () use ($event, $q): string {
                     <a href="/admin/security-log" class="btn btn-sm btn-outline-secondary"><i class="fa-solid fa-rotate-left me-1"></i>Quitar los filtros</a>
                 <?php endif; ?>
             </div>
-        </div>
-    <?php else: ?>
-        <div class="card border-0 shadow-sm">
+        <?php else: ?>
             <div class="card-body p-0">
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0">
+                <div class="table-responsive gf-log-scroll" data-gf-log-scroll>
+                    <table class="table table-hover align-middle mb-0 gf-log-table">
                         <thead class="table-light">
                             <tr>
-                                <th class="px-4 small text-muted" style="width:170px;">Fecha</th>
-                                <th class="small text-muted" style="width:200px;">Evento</th>
+                                <th class="px-3 small text-muted" style="width:155px;">Fecha</th>
+                                <th class="small text-muted" style="width:210px;">Evento</th>
                                 <th class="small text-muted">Detalle</th>
-                                <th class="small text-muted" style="width:180px;">IP</th>
-                                <th class="small text-muted" style="width:160px;">Usuario</th>
+                                <th class="small text-muted" style="width:140px;">IP</th>
+                                <th class="px-3 small text-muted text-end" style="width:150px;">Usuario</th>
                             </tr>
                         </thead>
-                        <tbody>
+                        <tbody data-gf-log-feed
+                               data-page="<?= $currentPage ?>"
+                               data-pages="<?= $totalPages ?>"
+                               data-total="<?= $totalItems ?>"
+                               data-event="<?= View::escape($event) ?>"
+                               data-q="<?= View::escape($q) ?>">
                             <?php foreach ($logs['items'] as $log): ?>
+                            <?php $tone = AdminController::securityEventTone((string) ($log['event'] ?? '')); ?>
                             <tr>
-                                <td class="px-4 small text-muted"><?= View::datetime($log['created_at']) ?></td>
-                                <td><span class="badge text-bg-light border small text-start"><?= View::escape($log['event']) ?></span></td>
-                                <td class="small"><?= View::escape($log['detail'] ?? '') ?></td>
-                                <td class="small text-muted"><?= View::escape($log['ip'] ?? '—') ?></td>
-                                <td class="small"><?= $log['user_name'] !== null ? View::escape($log['user_name']) : '<span class="text-muted">—</span>' ?></td>
+                                <td class="px-3 gf-log-date"><?= View::datetime($log['created_at']) ?></td>
+                                <td>
+                                    <span class="gf-log-pill gf-log-<?= View::escape($tone) ?>">
+                                        <?= View::escape($log['event']) ?>
+                                    </span>
+                                </td>
+                                <td class="gf-log-detail"><?= View::escape($log['detail'] ?? '') ?></td>
+                                <td class="gf-log-ip"><code><?= View::escape($log['ip'] ?? '—') ?></code></td>
+                                <td class="px-3 text-end gf-log-user">
+                                    <?= $log['user_name'] !== null ? View::escape($log['user_name']) : '<span class="text-muted">—</span>' ?>
+                                </td>
                             </tr>
                             <?php endforeach; ?>
                         </tbody>
                     </table>
+                    <div class="gf-log-sentinel-bar text-center py-2 px-3" data-gf-log-sentinel>
+                        <?php if ($hasMore): ?>
+                            <div class="d-inline-flex align-items-center gap-2 small text-muted py-1" data-gf-log-loader>
+                                <span class="spinner-border spinner-border-sm text-primary" role="status" aria-hidden="true"></span>
+                                <span>Desplázate para cargar más eventos…</span>
+                            </div>
+                        <?php else: ?>
+                            <span class="small text-muted">Has llegado al final del registro (<?= number_format($totalItems) ?> evento<?= $totalItems === 1 ? '' : 's' ?>).</span>
+                        <?php endif; ?>
+                    </div>
                 </div>
             </div>
-        </div>
+        <?php endif; ?>
+    </div>
 
-        <?= View::partial('dashboard/_pagination', [
-            'listado' => $logs,
-            'base'    => '/admin/security-log',
-            'qs'      => $filtroQs(),
-            'sujeto'  => 'evento',
-            'aria'    => 'Paginación del log de seguridad',
-        ]) ?>
+    <?php if (!empty($logs['items'])): ?>
+        <noscript>
+            <?= View::partial('dashboard/_pagination', [
+                'listado' => $logs,
+                'base'    => '/admin/security-log',
+                'qs'      => $filtroQs(),
+                'sujeto'  => 'evento',
+                'aria'    => 'Paginación del log de seguridad',
+            ]) ?>
+        </noscript>
     <?php endif; ?>
 </div>

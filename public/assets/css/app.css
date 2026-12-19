@@ -27,7 +27,7 @@
        una variable aparte de `--vf-background` (que es el fondo del formulario
        público) porque son dos superficies distintas: el login no tiene por qué
        llevar el mismo fondo que un formulario que se comparte por enlace. */
-    --vf-instance-bg: linear-gradient(135deg, var(--vf-grad-start) 0%, var(--vf-grad-end) 100%);
+    --vf-instance-bg: radial-gradient(900px 420px at 50% -10%, rgba(26, 115, 232, .07), transparent 70%), #f8f9fa;
     /* El fondo de la página del formulario. Lo emite `FormSettings::themeCss()`
        como `--vf-background` (la variable del ajuste «Color de fondo» del
        builder), y aquí se declara con el gradiente como valor POR DEFECTO:
@@ -564,13 +564,43 @@ body {
 /* ---------- Auth pages ---------- */
 .auth-body {
     min-height: 100vh;
-    background: var(--vf-instance-bg);
+    background: radial-gradient(900px 420px at 50% -10%, color-mix(in srgb, var(--vf-primary, #1a73e8) 7%, transparent), transparent 70%), #f8f9fa;
     display: flex; align-items: center; justify-content: center;
-    padding: 1rem;
+    padding: 1.5rem 1rem;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
 }
-.auth-wrapper { width: 100%; max-width: 460px; }
-.auth-card { border-radius: 24px; overflow: hidden; }
-.auth-card .card-body { background: rgba(255,255,255,.98); }
+.auth-wrapper { width: 100%; max-width: 440px; }
+.auth-card {
+    border-radius: 20px;
+    border: 1px solid #dadce0;
+    box-shadow: 0 4px 20px rgba(60, 64, 67, .08), 0 1px 3px rgba(60, 64, 67, .05);
+    overflow: hidden;
+    background: #ffffff;
+}
+.auth-card .card-body { background: #ffffff; }
+.auth-btn-pill {
+    border-radius: 9999px;
+    background: var(--vf-primary, #1a73e8);
+    border-color: var(--vf-primary, #1a73e8);
+    font-weight: 500;
+    padding: .65rem 1.5rem;
+}
+.auth-btn-pill:hover,
+.auth-btn-pill:focus-visible {
+    background: color-mix(in srgb, var(--vf-primary, #1a73e8) 84%, #000000);
+    border-color: color-mix(in srgb, var(--vf-primary, #1a73e8) 84%, #000000);
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--vf-primary, #1a73e8) 28%, transparent);
+}
+.auth-back-link {
+    color: #5f6368;
+    text-decoration: none;
+    font-size: .875rem;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+}
+.auth-back-link:hover { color: var(--vf-primary, #1a73e8); }
 
 /* ---------- Installer (AG11) ---------- */
 .app-install-steps { gap: .25rem; flex-wrap: wrap; }
@@ -588,10 +618,28 @@ body {
     border-radius: 20px;
     box-shadow: 0 8px 24px rgba(99,102,241,.4);
 }
+.app-logo:has(img),
+.app-logo-lg:has(img),
+.app-logo-sm:has(img) {
+    background: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+}
 .app-brand-title { color: var(--vf-primary); }
 .app-input-icon {
     background: #f8fafc;
     color: var(--vf-primary);
+}
+.app-pwd-toggle {
+    border-color: #ced4da;
+    background: #f8fafc;
+    color: #5f6368;
+}
+.app-pwd-toggle:hover,
+.app-pwd-toggle:focus-visible {
+    background: #eef2ff;
+    color: #1a73e8;
+    border-color: #ced4da;
 }
 /* Los controles nativos (`.form-control`, `.form-select`, `.input-group-text`)
    van con las métricas de Bootstrap: radio, borde y padding son suyos. No se

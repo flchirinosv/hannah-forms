@@ -364,29 +364,35 @@ $renderCard = static function (array $field) use ($old, $fieldTypes, $logicAttr,
     <?php
 };
 ?>
+<?php
+$ownerId = isset($form['user_id']) && (int) $form['user_id'] > 0 ? (int) $form['user_id'] : null;
+?>
 <!DOCTYPE html>
 <html lang="<?= $locale ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= View::escape($form['title']) ?></title>
-    <?= View::favicon() ?>
+    <?= View::faviconFor($ownerId) ?>
     <link rel="stylesheet" href="<?= View::asset('css/bootstrap.min.css') ?>">
     <link rel="stylesheet" href="<?= View::asset('css/all.min.css') ?>">
     <link rel="stylesheet" href="<?= View::asset('css/app.css') ?>">
+    <link rel="stylesheet" href="<?= View::asset('css/theme-gf.css') ?>">
+    <?= View::brandStyleFor($ownerId) ?>
     <?php
-    // P7 — Branding por formulario: las variables CSS del tema (inline) ganan
-    // a las de app.css por orden de carga.
-    $themeCss = \App\Services\FormSettings::themeCss($settings);
-    if ($themeCss !== ''): ?><style><?= $themeCss ?></style><?php endif; ?>
+    // Tipografía por formulario: los colores y el logo se heredan de la marca
+    // de la cuenta propietaria (`View::brandStyleFor`), ignorando colores
+    // heredados de formularios antiguos.
+    $fontCss = \App\Services\FormSettings::fontCss($settings);
+    if ($fontCss !== ''): ?><style><?= $fontCss ?></style><?php endif; ?>
 </head>
 <body class="fill-body" data-has-errors="<?= !empty($errors) ? '1' : '0' ?>">
 <div class="fill-container">
 
     <div class="vf-header flip-in">
         <div class="vf-header-top">
-            <?= View::brandLogo('app-logo-sm') ?>
-            <span class="small"><?= View::escape(\App\Core\Brand::name()) ?></span>
+            <?= View::brandLogoFor($ownerId, 'app-logo-sm') ?>
+            <span class="small"><?= View::escape(View::brandNameFor($ownerId)) ?></span>
         </div>
         <h1><?= View::escape($form['title']) ?></h1>
         <?php if ($form['description']): ?>

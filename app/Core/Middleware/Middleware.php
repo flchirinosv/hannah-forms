@@ -43,7 +43,7 @@ abstract class Middleware
             },
             'guest'  => static function (): void {
                 if (Auth::check()) {
-                    Response::redirect('/dashboard');
+                    Response::redirect('/');
                 }
             },
             'editor' => static function (): void {
